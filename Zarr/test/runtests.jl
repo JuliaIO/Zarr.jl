@@ -238,11 +238,17 @@ end
     store = DirectoryStore(tempname())
     g = zgroup(store,"mygroup")
     g2 = zgroup(g,"asubgroup",attrs = Dict("a1"=>5))
-        @test ZarrCore.is_zgroup(ZarrCore.DV, store, "mygroup")
-        @test ZarrCore.is_zgroup(ZarrCore.DV, store, "mygroup/asubgroup")
+    @test ZarrCore.is_zgroup(ZarrCore.DV, store, "mygroup")
+    @test ZarrCore.is_zgroup(ZarrCore.DV, store, "mygroup/asubgroup")
     @test g2.attrs["a1"]==5
     @test isdir(joinpath(store.folder,"mygroup"))
     @test isdir(joinpath(store.folder,"mygroup","asubgroup"))
+    p = ZarrCore.zparent(g2)
+    @test p isa ZGroup
+    for k in propertynames(p)
+        k == :groups && continue 
+        @test getproperty(p,k) == getproperty(g, k)
+    end
 end
 
 @testset "Groups format inheritance v2" begin

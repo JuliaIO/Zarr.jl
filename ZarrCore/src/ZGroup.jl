@@ -201,3 +201,14 @@ function consolidate_metadata(z::Union{ZArray,ZGroup})
 end
 
 zarr_format(zgroup::ZGroup) = zgroup.zarr_format
+
+function zparent(zobject)
+    isempty(zobject.path) && return nothing
+    newpath = splitpath(zobject.path)[begin:(end-1)]
+    mode = zobject.writeable ? "w" : "r"
+    if isempty(newpath)
+        zopen_noerr(zobject.storage, mode, zobject.zarr_format)
+    else
+        zopen(zobject.storage, mode, path=joinpath(newpath))
+    end
+end
