@@ -245,10 +245,9 @@ end
     @test isdir(joinpath(store.folder,"mygroup","asubgroup"))
     p = ZarrCore.zparent(g2)
     @test p isa ZGroup
-    for k in propertynames(p)
-        k == :groups && continue 
-        @test getproperty(p,k) == getproperty(g, k)
-    end
+    @test p == g
+    gopen = zopen(store, path="mygroup")
+    @test g == gopen
 end
 
 @testset "Groups format inheritance v2" begin

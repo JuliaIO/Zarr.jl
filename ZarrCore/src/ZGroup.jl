@@ -212,3 +212,7 @@ function zparent(zobject)
         zopen(zobject.storage, mode, path=joinpath(newpath))
     end
 end
+
+Base.:(==)(g1::ZGroup, g2::ZGroup) = isequal(g1.storage, g2.storage) && isequal(g1.path, g2.path)
+Base.hash(zg::ZGroup, h::UInt) = hash(zg.storage, hash(zg.path,h))
+  
