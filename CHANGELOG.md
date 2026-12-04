@@ -9,6 +9,9 @@ This changelog covers every package in this repository. Version headings follow 
 - Fixed opening groups with a `CachingStore`.
 - `HTTPStore` adds a `headers` keyword to add custom headers to requests.
 - `zcreate` adds a `codecs` keyword (Zarr v3 only) to supply an explicit codec pipeline. `ShardingCodec` now validates in its constructor that its index codecs are fixed-size.
+- Add zparent function to access the parent of a given ZGroup or ZArray [#370](https://github.com/JuliaIO/Zarr.jl/issues/370)
+- Add == and hash overload for ZGroup which compares storage and path. 
+  This makes comparison feasible also for large datasets [#370](https://github.com/JuliaIO/Zarr.jl/issues/370)
 
 ## v0.11.2 - 2026-10-16
 
