@@ -550,6 +550,34 @@ end
     
   end
 
+  @testset "fill_value is converted to the element type" begin
+    # See issue #292
+    for zarr_format in (2, 3)
+      z = zcreate(Float32, 4; fill_value=1.0, zarr_format)
+      @test z.metadata.fill_value === 1.0f0
+      @test z[:] == fill(1.0f0, 4)
+      z = zcreate(Float32, 4; fill_value=NaN, zarr_format)
+      @test z.metadata.fill_value isa Float32
+      @test all(isnan, z[:])
+      @test zcreate(Int16, 4; fill_value=0x01, zarr_format).metadata.fill_value === Int16(1)
+      @test zcreate(ComplexF32, 4; fill_value=1, zarr_format).metadata.fill_value === ComplexF32(1)
+      @test zcreate(String, 4; fill_value=SubString("ab", 1, 1), zarr_format).metadata.fill_value === "a"
+      @test zcreate(Float32, 4; zarr_format).metadata.fill_value === (zarr_format == 2 ? nothing : 0.0f0)
+      # Values that do not fit are rejected instead of being truncated
+      @test_throws InexactError zcreate(Int, 4; fill_value=1.5, zarr_format)
+      @test_throws InexactError zcreate(UInt8, 4; fill_value=-1, zarr_format)
+      @test_throws InexactError zcreate(Int8, 4; fill_value=300, zarr_format)
+    end
+    # The call from the issue: an array created in a group, then reopened
+    p = tempname()
+    g = zgroup(p)
+    zcreate(Float32, g, "a", 3; chunks=(3,), attrs=Dict("units" => "m"), fill_value=-9999.0)
+    z = zopen(p)["a"]
+    @test z.metadata.fill_value === -9999.0f0
+    @test z[:] == fill(-9999.0f0, 3)
+    @test all(ismissing, zopen(p; fill_as_missing=true)["a"][:])
+  end
+
 
 include("storage.jl")
 

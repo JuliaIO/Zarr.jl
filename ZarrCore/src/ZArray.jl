@@ -411,7 +411,7 @@ Creates a new empty zarr array with element type `T` and array dimensions `dims`
 * `zarr_format`=$(DV) Zarr format version (2 or 3)
 * `storagetype` determines the storage to use, current options are `DirectoryStore` or `DictStore`
 * `chunks=dims` size of the individual array chunks, must be a tuple of length `length(dims)`
-* `fill_value=nothing` value to represent missing values
+* `fill_value=nothing` value to represent missing values, converted to `T`
 * `fill_as_missing=false` set to `true` shall fillvalue s be converted to `missing`s
 * `filters`=filters to be applied
 * `compressor` compressor type and properties, defaulting to `default_compressor()`
@@ -477,6 +477,9 @@ function zcreate(::Type{T},storage::AbstractStore,
   length(dims) == length(chunks) || throw(DimensionMismatch("Dims must have the same length as chunks"))
   N = length(dims)
   C = typeof(compressor)
+  # Accept any fill value that converts to T, e.g. `fill_value=1.0` for a Float32 array.
+  # `convert` throws rather than truncating, e.g. for `fill_value=1.5` with an integer T.
+  fill_value = fill_value === nothing ? nothing : convert(T, fill_value)
   
   # Create a dummy array to use with Metadata constructor
   # This allows us to leverage the multiple dispatch in Metadata constructors

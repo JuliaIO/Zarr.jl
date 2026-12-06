@@ -9,6 +9,7 @@ This changelog covers every package in this repository. Version headings follow 
 - Fixed opening groups with a `CachingStore`.
 - `HTTPStore` adds a `headers` keyword to add custom headers to requests.
 - `zcreate` adds a `codecs` keyword (Zarr v3 only) to supply an explicit codec pipeline. `ShardingCodec` now validates in its constructor that its index codecs are fixed-size.
+- `zcreate` converts `fill_value` to the element type again, as in v0.9, so `zcreate(Float32, 10; fill_value=1.0)` works. A value that an integer element type cannot hold exactly, such as `fill_value=1.5` for an `Int` array, throws an `InexactError`. Fixes [#292](https://github.com/JuliaIO/Zarr.jl/issues/292)
 
 ## v0.11.2 - 2026-10-16
 
