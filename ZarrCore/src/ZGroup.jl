@@ -3,7 +3,7 @@ struct ZGroup{S<:AbstractStore}
     path::String
     arrays::Dict{String, ZArray}
     groups::Dict{String, ZGroup}
-    attrs::Dict
+    attrs::Dict{String, <:Any}
     writeable::Bool
     zarr_format::ZarrFormat
 end
@@ -36,7 +36,7 @@ function ZGroup(s::T, mode="r", path="", zarr_format=:auto; fill_as_missing=fals
       groups[dshort] = m
     end
   end
-  attrs = getattrs(zv, s, path)
+  attrs = Dict{String, Any}(getattrs(zv, s, path))
   startswith(path,"/") && error("Paths should never start with a leading '/'")
   ZGroup(s, path, arrays, groups, attrs, mode=="w", zv)
 end
@@ -150,6 +150,7 @@ Create a new zgroup in the store `s`
 """
 function zgroup(s::AbstractStore, path::String="", zarr_format=ZarrFormat(2); attrs=Dict(), indent_json::Bool=false)
     zv = zarr_format isa ZarrFormat ? zarr_format : ZarrFormat(zarr_format)
+    attrs = Dict{String, Any}(attrs)
     isemptysub(s, path) || error("Store is not empty")
     write_group_metadata(zv, s, path, attrs; indent_json=indent_json)
     ZGroup(s, path, Dict{String,ZArray}(), Dict{String,ZGroup}(), attrs, true, zv)
@@ -201,3 +202,10 @@ function consolidate_metadata(z::Union{ZArray,ZGroup})
 end
 
 zarr_format(zgroup::ZGroup) = zgroup.zarr_format
+
+function addzattributes!(zobject::Union{ZArray, ZGroup}, newattributes; replace=false, indent_json=false)
+  zobject.writeable || throw(ArgumentError("Cannot change attributes of a read-only zarr object."))
+  merge!(zobject.attrs, newattributes)
+  
+  writeattrs(zarr_format(zobject), zobject.storage, zobject.path, zobject.attrs; indent_json)
+end
