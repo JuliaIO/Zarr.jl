@@ -32,7 +32,7 @@ struct ZArray{T,N,S<:AbstractStore,M<:AbstractMetadata{T,N}} <: AbstractDiskArra
   metadata::M
   storage::S
   path::String
-  attrs::Dict
+  attrs::Dict{String, Any}
   writeable::Bool
 end
 
@@ -125,7 +125,7 @@ function ZArray(s::T, mode="r", path="", zarr_format=:auto; fill_as_missing=fals
   attrs = getattrs(zv, s, path)
   writeable = mode == "w"
   startswith(path,"/") && error("Paths should never start with a leading '/'")
-  ZArray(metadata, s, string(path), attrs, writeable)
+  ZArray(metadata, s, string(path), Dict{String, Any}(attrs), writeable)
 end
 
 zarr_format(z::ZArray) = zarr_format(z.metadata)
@@ -500,7 +500,7 @@ function zcreate(::Type{T},storage::AbstractStore,
   
   writeattrs(v, storage, path, attrs, indent_json=indent_json)
   
-  ZArray(metadata, storage, path, attrs, writeable)
+  ZArray(metadata, storage, path, Dict{String, Any}(attrs), writeable)
 end
 
 filterfromtype(::Type{<:Any}) = nothing
