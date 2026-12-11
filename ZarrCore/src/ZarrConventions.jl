@@ -1,5 +1,5 @@
 module ZarrConventions
-using ..ZarrCore: ZGroup, ZArray
+using ..ZarrCore: ZGroup, ZArray, writeattrs, zarr_format,zparent
 """
     checkconvention(attrs, target)
 Check whether the zarr convention `target` is defined in the "zarr_conventions" entry of `attrs`.
@@ -15,30 +15,42 @@ function checkconvention(attrs, target)
     return false
 end
 
-checkconvention(zobject::Union{ZGroup, ZArray}, target) = checkconvention(zobject.attrs, target)
+checkconvention(zgroup::ZGroup, target) = checkconvention(zgroup, target, target.groupinheritance)
+checkconvention(zarray::ZArray, target) = checkconvention(zarray, target, target.arrayinheritance)
 
-function setconvention(attrs, target)
-    checkconvention(attrs, target) && return attrs
-    if haskey(attrs, "zarr_conventions")
-        push!(attrs["zarr_conventions"], target)
+function checkconvention(zobject::Union{ZGroup, ZArray}, target, inheritance)
+    @show inheritance
+    @show (zobject.attrs)
+    checkconvention(zobject.attrs, target.conv) && return true
+    @show zparent(zobject)
+    if inheritance && !isnothing(zparent(zobject))
+        checkconvention(zparent(zobject), target)
     else
-        attrs["zarr_conventions"] = [target]
+        false
     end
-    return attrs
 end
-
-setconvention(zobject::Union{ZGroup, ZArray}, target) = setconvention(zobject.attrs, target)
+function setconvention(zobject::Union{ZGroup, ZArray}, target)
+    @show zobject
+    checkconvention(zobject, target) && return
+    attrs = deepcopy(zobject.attrs)
+    if haskey(attrs, "zarr_conventions")
+        push!(attrs["zarr_conventions"], target.conv)
+    else
+        attrs["zarr_conventions"] = [target.conv]
+    end
+  writeattrs(zarr_format(zobject), zobject.storage, zobject.path, attrs)
+end
 
 module ZarrSpatialConvention 
     using ZarrCore
 
-    const spatialconvention = Dict(
+    const spatialconvention = (;conv=Dict(
         "schema_url"  => "https://raw.githubusercontent.com/zarr-conventions/spatial/refs/tags/v0.1/schema.json",
         "spec_url"    => "https://github.com/zarr-conventions/spatial/blob/v0.1/README.md",
         "uuid"        => "689b58e2-cf7b-45e0-9fff-9cfc0883d6b4",
         "name"        => "spatial",
         "description" => "Spatial coordinate information"
-    )
+    ), groupinheritance=false, arrayinheritance=true)
     """
          Spatial keys that we would like for in the zarr metadata
     """
@@ -117,13 +129,13 @@ end
 module ZarrProjConvention
 using ZarrCore: ZGroup, ZArray, zparent
 using ..ZarrConventions: checkconvention, setconvention
-projconvention = Dict(
+projconvention = (;conv= Dict(
     "schema_url"  => "https://raw.githubusercontent.com/zarr-conventions/proj/refs/tags/v0.1/schema.json",
     "spec_url"    => "https://github.com/zarr-conventions/proj/blob/v0.1/README.md",
     "uuid"        => "f17cb550-5864-4468-aeb7-f3180cfb622f",
     "name"        => "proj",
     "description" => "Coordinate reference system information for geospatial data"
-)
+), groupinheritance=false, arrayinheritance=true)
 
 
 
@@ -155,7 +167,7 @@ function getprojinfo(zarray::ZArray)
             hasproj = true
         end
     end
-    hasproj || error("Have not found one of the mandatory proj attributes.")
+    hasproj || error("Have not found proj attributes.")
     return projattrs
 end
 end
