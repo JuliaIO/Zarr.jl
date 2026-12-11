@@ -207,7 +207,7 @@ function zparent(zobject)
     newpath = splitpath(zobject.path)[begin:(end-1)]
     mode = zobject.writeable ? "w" : "r"
     if isempty(newpath)
-        zopen_noerr(zobject.storage, mode, zobject.zarr_format)
+        zopen_noerr(zobject.storage, mode, zarr_format(zobject))
     else
         zopen(zobject.storage, mode, path=joinpath(newpath))
     end
