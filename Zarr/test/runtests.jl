@@ -7,6 +7,8 @@ using Pkg
 using Dates
 
 
+include("v3_julia.jl")
+include("v3_python.jl")
 @testset "Zarr" begin
 
 @testset "public API surface" begin
