@@ -137,6 +137,8 @@ function consolidate_metadata(s::AbstractStore, d, prefix)
       d[_concatpath(prefix, k)] = JSON.parse(String(copy(v)); dicttype=Dict{String,Any})
     end
   end
+  # An array folder holds only chunks, never another node
+  haskey(d, _concatpath(prefix, ".zarray")) && return d
   foreach(subdirs(s, prefix)) do subname
     consolidate_metadata(s, d, string(prefix, subname, "/"))
   end
@@ -160,6 +162,8 @@ function consolidate_metadata_v3(s::AbstractStore, d, prefix, root_prefix)
       end
       d[rel_key] = parsed
     end
+    # An array folder holds only chunks or shards, never another node
+    get(parsed, "node_type", "") == "array" && return d
   end
   foreach(subdirs(s, prefix)) do subname
     consolidate_metadata_v3(s, d, _concatpath(prefix, subname), root_prefix)
