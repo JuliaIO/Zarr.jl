@@ -36,6 +36,7 @@ struct ZArray{T,N,S<:AbstractStore,M<:AbstractMetadata{T,N}} <: AbstractDiskArra
   writeable::Bool
 end
 
+ZArray(m::AbstractMetadata, store::AbstractStore, path::String, attrs::Dict, writeable::Bool) = ZArray(m, store, path, Dict{String, Any}(attrs), writeable)
 Base.eltype(::ZArray{T}) where {T} = T
 Base.ndims(::ZArray{<:Any,N}) where {N} = N
 Base.size(z::ZArray{<:Any,N}) where {N} = z.metadata.shape[]::NTuple{N, Int}
