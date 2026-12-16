@@ -479,7 +479,9 @@ function zcreate(::Type{T},storage::AbstractStore,
   C = typeof(compressor)
   # Accept any fill value that converts to T, e.g. `fill_value=1.0` for a Float32 array.
   # `convert` throws rather than truncating, e.g. for `fill_value=1.5` with an integer T.
-  fill_value = fill_value === nothing ? nothing : convert(T, fill_value)
+  if !isnothing(fill_value)
+    fill_value = convert(T, fill_value)
+  end
   
   # Create a dummy array to use with Metadata constructor
   # This allows us to leverage the multiple dispatch in Metadata constructors
