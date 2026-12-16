@@ -7,6 +7,7 @@ This changelog covers every package in this repository. Version headings follow 
 - Add `zaddattributes!` and `zdeleteattribute!` functions to allow persistent changes to the metadata
 - `consolidate_metadata(g)` of a Zarr v3 group now writes the consolidated metadata into the group's `zarr.json`. Previously it wrote a v2 `.zmetadata` file.
 - `consolidate_metadata(store, "", ZarrFormat(3))` now includes the children of the store root. Previously their paths started with `/`, so they were not found.
+- Opening a Zarr v3 group with `consolidated=true` now reads the attributes of the group, its subgroups and its arrays. Previously they were all empty. `zopen` of the store that `consolidate_metadata` returns no longer throws a `KeyError`.
 - Fixed opening groups with a `CachingStore`.
 - `HTTPStore` adds a `headers` keyword to add custom headers to requests.
 - `consolidate_metadata` no longer lists the folders of arrays, for Zarr v2 and v3. Its cost used to grow with the number of chunk files, since a `DirectoryStore` checks every entry it lists with `isdir`.

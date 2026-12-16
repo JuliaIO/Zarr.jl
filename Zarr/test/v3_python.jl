@@ -395,4 +395,22 @@ create_and_fill(store;
 # Consolidate metadata for the consolidated group
 zarr.consolidate_metadata(store, path="consolidated")
 
+# Consolidated group with attributes on the group, a subgroup and an array
+attrs_group = zarr.create_group(store, path="consolidated.attrs")
+attrs_group.attrs["answer"] = 42
+attrs_nested = zarr.create_group(store, path="consolidated.attrs/nested")
+attrs_nested.attrs["description"] = "A nested group"
+# consolidated.attrs/nested/1d.i2
+create_and_fill(store;
+    name="consolidated.attrs/nested/1d.i2",
+    dtype="int16",
+    shape=(4,),
+    chunks=(4,),
+    serializer=codecs.BytesCodec(endian="little"),
+    compressors=nothing,
+    attributes=pydict(Dict("scale" => 0.5, "range" => pylist([10, 40]), "source" => pydict(Dict("id" => 7)))),
+    data=np.array([10,20,30,40], dtype="i2"),
+)
+zarr.consolidate_metadata(store, path="consolidated.attrs")
+
 @info "Zarr v3 fixtures generated at: $path_v3"
