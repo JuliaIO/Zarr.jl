@@ -3,7 +3,7 @@ struct ZGroup{S<:AbstractStore}
     path::String
     arrays::Dict{String, ZArray}
     groups::Dict{String, ZGroup}
-    attrs::Dict
+    attrs::Dict{String, <:Any}
     writeable::Bool
     zarr_format::ZarrFormat
 end
@@ -36,7 +36,7 @@ function ZGroup(s::T, mode="r", path="", zarr_format=:auto; fill_as_missing=fals
       groups[dshort] = m
     end
   end
-  attrs = getattrs(zv, s, path)
+  attrs = Dict{String, Any}(getattrs(zv, s, path))
   startswith(path,"/") && error("Paths should never start with a leading '/'")
   ZGroup(s, path, arrays, groups, attrs, mode=="w", zv)
 end
@@ -150,6 +150,7 @@ Create a new zgroup in the store `s`
 """
 function zgroup(s::AbstractStore, path::String="", zarr_format=ZarrFormat(2); attrs=Dict(), indent_json::Bool=false)
     zv = zarr_format isa ZarrFormat ? zarr_format : ZarrFormat(zarr_format)
+    attrs = Dict{String, Any}(attrs)
     isemptysub(s, path) || error("Store is not empty")
     write_group_metadata(zv, s, path, attrs; indent_json=indent_json)
     ZGroup(s, path, Dict{String,ZArray}(), Dict{String,ZGroup}(), attrs, true, zv)
@@ -202,6 +203,36 @@ end
 
 zarr_format(zgroup::ZGroup) = zgroup.zarr_format
 
+"""
+  zaddattributes!(zobject::Union{ZArray, ZGroup}, newattributes; replace=false, indent_json=false)
+Add the attributes in `newattributes` to the attributes of the `zobject` persistently 
+in both the in-memory representation as well as the storage backend.
+`newattributes` is assumed to be a dictionary of new values.
+Overlapping keys between the new and the old attributes are only changed if `replace` is set to true.
+Otherwise they are silently ignored.
+The `indent_json` keyword is forwarded to `writeattrs`
+"""
+function zaddattributes!(zobject::Union{ZArray, ZGroup}, newattributes; replace=false, indent_json=false)
+  zobject.writeable || throw(ArgumentError("Cannot change attributes of a read-only zarr object."))
+  if replace 
+    merge!(zobject.attrs, newattributes)
+  else
+    diffattrs = Dict((k,v) for (k,v) in newattributes if !in(k, keys(zobject.attrs)))
+    merge!(zobject.attrs, diffattrs)
+  end
+  writeattrs(zarr_format(zobject), zobject.storage, zobject.path, zobject.attrs; indent_json)
+end
+
+"""
+ zdeleteattribute!(zobject::Union{ZArray, ZGroup}, keytodelete;indent_json=false)
+Delete the key `keytodelete` from the attributes of the `zobject` persistently.
+The key is deleted from the in-memory representation as well as the attributes in the storage.
+"""
+function zdeleteattribute!(zobject::Union{ZArray, ZGroup}, keytodelete;indent_json=false)
+  zobject.writeable || throw(ArgumentError("Cannot change attributes of a read-only zarr object."))
+  delete!(zobject.attrs, keytodelete)
+  writeattrs(zarr_format(zobject), zobject.storage, zobject.path, zobject.attrs; indent_json)
+end
 function zparent(zobject)
     isempty(zobject.path) && return nothing
     newpath = splitpath(zobject.path)[begin:(end-1)]
