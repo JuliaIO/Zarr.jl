@@ -343,6 +343,25 @@ path_v3_julia = joinpath(@__DIR__, "v3_julia", "data.zarr")
     end
   end
 
+  @testset "consolidation does not descend into arrays" begin
+    # A node below an array folder is never a real node, so finding it means the walk listed the chunks
+    for s in (Zarr.DirectoryStore(mktempdir()), Zarr.DictStore())
+      g = zgroup(s, "")
+      zcreate(Int16, g, "arr", 4, chunks=(2,))
+      s["arr/decoy/.zgroup"] = Vector{UInt8}("{\"zarr_format\": 2}")
+      cs = Zarr.consolidate_metadata(s, "")
+      @test haskey(cs.cons, "arr/.zarray")
+      @test !haskey(cs.cons, "arr/decoy/.zgroup")
+    end
+    for s in (Zarr.DirectoryStore(mktempdir()), Zarr.DictStore())
+      g = zgroup(s, "", ZarrCore.ZarrFormat(3))
+      zcreate(Int16, g, "arr", 4, chunks=(2,), compressor=Zarr.NoCompressor())
+      s["arr/decoy/zarr.json"] = Vector{UInt8}("{\"zarr_format\": 3, \"node_type\": \"group\"}")
+      cs = Zarr.consolidate_metadata(s, "", ZarrCore.ZarrFormat(3))
+      @test collect(keys(cs.cons)) == ["arr"]
+    end
+  end
+
   @testset "consolidate_metadata of a v3 group" begin
     dir = mktempdir()
     g = zgroup(Zarr.DirectoryStore(dir), "", ZarrCore.ZarrFormat(3))
