@@ -203,9 +203,14 @@ end
 
 zarr_format(zgroup::ZGroup) = zgroup.zarr_format
 
-function addzattributes!(zobject::Union{ZArray, ZGroup}, newattributes; replace=false, indent_json=false)
+function zaddattributes!(zobject::Union{ZArray, ZGroup}, newattributes; replace=false, indent_json=false)
   zobject.writeable || throw(ArgumentError("Cannot change attributes of a read-only zarr object."))
   merge!(zobject.attrs, newattributes)
-  
+  writeattrs(zarr_format(zobject), zobject.storage, zobject.path, zobject.attrs; indent_json)
+end
+
+function zdeleteattribute!(zobject::Union{ZArray, ZGroup}, keytodelete;indent_json=false)
+  zobject.writeable || throw(ArgumentError("Cannot change attributes of a read-only zarr object."))
+  delete!(zobject.attrs, keytodelete)
   writeattrs(zarr_format(zobject), zobject.storage, zobject.path, zobject.attrs; indent_json)
 end

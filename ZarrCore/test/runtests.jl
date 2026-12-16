@@ -1,44 +1,64 @@
 using ZarrCore
 using Test
 
-@testset "addattributes" begin
-    using ZarrCore: addzattributes!, zzeros
+@testset "Attributes API" begin
+    using ZarrCore: zaddattributes!, zdeleteattribute!, zzeros
     z = zzeros(Int, 10,10)
     @test isempty(z.attrs)
-    addzattributes!(z, Dict("someatt" => 5))
+    zaddattributes!(z, Dict("someatt" => 5))
     @test z.attrs["someatt"] == 5
+    zdeleteattribute!(z, "someatt")
+    @test !haskey(z.attrs, "someatt")
 
     #DictStore
     s = ZarrCore.DictStore()
     g = zgroup(s, attrs = Dict("groupatt"=>5))
     a = zcreate(Int, g, "a1", 10, 20, chunks=(5,5), attrs=Dict("arratt"=>2.5))
-    addzattributes!(a, Dict("arratt"=> "new", "newatt" => 2))
-    addzattributes!(g, Dict("groupatt"=>"new", "newgroupatt" => 2))
+    zaddattributes!(a, Dict("arratt"=> "new", "newatt" => 2))
+    zaddattributes!(g, Dict("groupatt"=>"new", "newgroupatt" => 2))
     @test a.attrs["arratt"] == "new"
     @test a.attrs["newatt"] == 2
     @test g.attrs["groupatt"] == "new"
     @test g.attrs["newgroupatt"] == 2
-    #p = zparent(a)
-    #@test p.attrs["groupatt"] == "new"
-    #@test p.attrs["newgroupatt"] == 2
+    
+    p = zopen(s)
+    @test p.attrs["groupatt"] == "new"
+    @test p.attrs["newgroupatt"] == 2
+
+    zdeleteattribute!(g, "groupatt")
+    @test !haskey(g.attrs, "groupatt")
+    zdeleteattribute!(a, "arratt")
+    pd = zopen(s)
+    @test !haskey(pd.attrs, "groupatt")
+    @test !haskey(pd["a1"].attrs, "arratt")
+
 
     storepath = tempname() * ".zarr"
     s = ZarrCore.DirectoryStore(storepath)
     g = zgroup(s, attrs = Dict("groupatt"=>5))
     a = zcreate(Int, g, "a1", 10, 20, chunks=(5,5), attrs=Dict("arratt"=>2.5))
-    addzattributes!(a, Dict("arratt"=> "new", "newatt" => 2))
-    addzattributes!(g, Dict("groupatt"=>"new", "newgroupatt" => 2))
+    zaddattributes!(a, Dict("arratt"=> "new", "newatt" => 2))
+    zaddattributes!(g, Dict("groupatt"=>"new", "newgroupatt" => 2))
     @test a.attrs["arratt"] == "new"
     @test a.attrs["newatt"] == 2
     @test g.attrs["groupatt"] == "new"
     @test g.attrs["newgroupatt"] == 2
-    #p = zparent(a)
-    #@test p.attrs["groupatt"] == "new"
-    #@test p.attrs["newgroupatt"] == 2
+
     gopen = zopen(storepath)
     @test gopen.attrs["groupatt"] == "new"
     @test gopen.attrs["newgroupatt"] == 2
     gopen["a1"].attrs["arratt"] == "new"
     gopen["a1"].attrs["newatt"] == 2
-    @test_throws ArgumentError "Cannot change" addzattributes!(gopen, Dict("something"=> 1))
+    @test_throws ArgumentError "Cannot change" zaddattributes!(gopen, Dict("something"=> 1))
+    @test_throws ArgumentError "Cannot change" zdeleteattribute!(gopen, "something")
+
+    zdeleteattribute!(g, "groupatt")
+    zdeleteattribute!(a, "arratt")
+    @test !haskey(g.attrs, "groupatt")
+    @test !haskey(a.attrs, "arratt")
+
+    gopendel = zopen(storepath)
+    @test !haskey(gopendel.attrs, "groupatt")
+    @test !haskey(gopendel["a1"].attrs, "arratt")
+
 end
