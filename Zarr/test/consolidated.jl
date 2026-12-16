@@ -226,8 +226,7 @@ path_v3_julia = joinpath(@__DIR__, "v3_julia", "data.zarr")
   @testset "v2 getmetadata" begin
     s = Zarr.DictStore()
     g = zgroup(s)
-    a = zcreate(Int32, g, "arr", 10, 20, chunks=(5,5), fill_value=Int32(-1))
-    # I think this `fill_value` way of passing things is related to issue: https://github.com/JuliaIO/Zarr.jl/issues/292
+    a = zcreate(Int32, g, "arr", 10, 20, chunks=(5,5), fill_value=-1)
     cs = Zarr.consolidate_metadata(s, "")
     V2 = ZarrCore.ZarrFormat(2)
     meta = ZarrCore.getmetadata(V2, cs, "arr", false)
