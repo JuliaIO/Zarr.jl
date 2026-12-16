@@ -10,6 +10,9 @@ This changelog covers every package in this repository. Version headings follow 
 - `HTTPStore` adds a `headers` keyword to add custom headers to requests.
 - `consolidate_metadata` no longer lists the folders of arrays, for Zarr v2 and v3. Its cost used to grow with the number of chunk files, since a `DirectoryStore` checks every entry it lists with `isdir`.
 - `zcreate` adds a `codecs` keyword (Zarr v3 only) to supply an explicit codec pipeline. `ShardingCodec` now validates in its constructor that its index codecs are fixed-size.
+- Add zparent function to access the parent of a given ZGroup or ZArray [#370](https://github.com/JuliaIO/Zarr.jl/issues/370)
+- Add == and hash overload for ZGroup which compares storage and path. 
+  This makes comparison feasible also for large datasets [#370](https://github.com/JuliaIO/Zarr.jl/issues/370)
 - `zcreate` converts `fill_value` to the element type again, as in v0.9, so `zcreate(Float32, 10; fill_value=1.0)` works. A value that an integer element type cannot hold exactly, such as `fill_value=1.5` for an `Int` array, throws an `InexactError`. Fixes [#292](https://github.com/JuliaIO/Zarr.jl/issues/292)
 
 ## v0.11.2 - 2026-10-16
