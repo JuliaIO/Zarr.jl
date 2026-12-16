@@ -9,7 +9,7 @@ public dimension_names
 # Core stores; backend stores are declared by their packages.
 public AbstractStore, DictStore, CachingStore, ConsolidatedStore
 
-public consolidate_metadata
+public consolidate_metadata, zaddattributes!, zdeleteattribute!
 
 # The interface a new store backend has to implement, see `?AbstractStore`.
 # (`storagesize` is part of it too, but is exported above.)
