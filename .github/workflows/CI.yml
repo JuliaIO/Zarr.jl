@@ -57,8 +57,6 @@ jobs:
           shell: bash
           command: |
             julia --project=Zarr/test -e 'using Pkg; Pkg.develop([PackageSpec(path="Zarr"), PackageSpec(path="ZarrCore"), PackageSpec(path="ZarrZip"), PackageSpec(path="ZarrBlosc"), PackageSpec(path="ZarrZlib"), PackageSpec(path="ZarrZstd"), PackageSpec(path="ZarrHTTP"), PackageSpec(path="ZarrGCS"), PackageSpec(path="ZarrS3")]); Pkg.resolve(); Pkg.instantiate()'
-            julia --project=Zarr/test Zarr/test/v3_julia.jl
-            julia --project=Zarr/test Zarr/test/v3_python.jl
       # Julia 1.10 cannot merge developed fixture packages into the test sandbox.
       - name: Drop the test manifest so Pkg.test can build its sandbox
         shell: bash

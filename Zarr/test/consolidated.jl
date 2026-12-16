@@ -226,8 +226,7 @@ path_v3_julia = joinpath(@__DIR__, "v3_julia", "data.zarr")
   @testset "v2 getmetadata" begin
     s = Zarr.DictStore()
     g = zgroup(s)
-    a = zcreate(Int32, g, "arr", 10, 20, chunks=(5,5), fill_value=Int32(-1))
-    # I think this `fill_value` way of passing things is related to issue: https://github.com/JuliaIO/Zarr.jl/issues/292
+    a = zcreate(Int32, g, "arr", 10, 20, chunks=(5,5), fill_value=-1)
     cs = Zarr.consolidate_metadata(s, "")
     V2 = ZarrCore.ZarrFormat(2)
     meta = ZarrCore.getmetadata(V2, cs, "arr", false)
@@ -341,6 +340,25 @@ path_v3_julia = joinpath(@__DIR__, "v3_julia", "data.zarr")
       @test collect(keys(cs.cons)) == ["sub", "sub/arr"]
       @test cs.cons["sub"]["attributes"] == Dict("subatt" => 1)
       @test cs.cons["sub/arr"]["node_type"] == "array"
+    end
+  end
+
+  @testset "consolidation does not descend into arrays" begin
+    # A node below an array folder is never a real node, so finding it means the walk listed the chunks
+    for s in (Zarr.DirectoryStore(mktempdir()), Zarr.DictStore())
+      g = zgroup(s, "")
+      zcreate(Int16, g, "arr", 4, chunks=(2,))
+      s["arr/decoy/.zgroup"] = Vector{UInt8}("{\"zarr_format\": 2}")
+      cs = Zarr.consolidate_metadata(s, "")
+      @test haskey(cs.cons, "arr/.zarray")
+      @test !haskey(cs.cons, "arr/decoy/.zgroup")
+    end
+    for s in (Zarr.DirectoryStore(mktempdir()), Zarr.DictStore())
+      g = zgroup(s, "", ZarrCore.ZarrFormat(3))
+      zcreate(Int16, g, "arr", 4, chunks=(2,), compressor=Zarr.NoCompressor())
+      s["arr/decoy/zarr.json"] = Vector{UInt8}("{\"zarr_format\": 3, \"node_type\": \"group\"}")
+      cs = Zarr.consolidate_metadata(s, "", ZarrCore.ZarrFormat(3))
+      @test collect(keys(cs.cons)) == ["arr"]
     end
   end
 
