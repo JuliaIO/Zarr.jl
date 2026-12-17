@@ -64,7 +64,7 @@ jobs:
       - uses: julia-actions/julia-runtest@v1
         with:
           project: Zarr
-      - uses: julia-actions/julia-runtests@v1
+      - uses: julia-actions/julia-runtest@v1
         with:
           project: ZarrCore
       - uses: julia-actions/julia-processcoverage@v1
