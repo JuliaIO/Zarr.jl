@@ -61,8 +61,8 @@ using Test
     @test gopen.attrs["newgroupatt"] == 2
     gopen["a1"].attrs["arratt"] == "new"
     gopen["a1"].attrs["newatt"] == 2
-    @test_throws ArgumentError "Cannot change" zaddattributes!(gopen, Dict("something"=> 1))
-    @test_throws ArgumentError "Cannot change" zdeleteattribute!(gopen, "something")
+    @test_throws "Cannot change" zaddattributes!(gopen, Dict("something"=> 1))
+    @test_throws "Cannot change" zdeleteattribute!(gopen, "something")
 
     zdeleteattribute!(g, "groupatt")
     zdeleteattribute!(a, "arratt")
