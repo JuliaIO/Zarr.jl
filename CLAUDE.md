@@ -26,7 +26,14 @@ julia +1.12 --project=Zarr -e 'using Pkg; Pkg.test()'
 
 # Build documentation
 julia +1.12 --project=docs docs/make.jl
+
+# Format all Julia files with Runic (CI's Formatting job checks this)
+julia tools/formatter/format.jl
 ```
+
+Format with Runic before committing. Its version is pinned to 1.13.x in both
+`tools/formatter/Project.toml` and `.github/workflows/Formatting.yml`; keep the
+two in sync.
 
 The root workspace requires Julia 1.12+. Individual packages support Julia
 1.10+. On Julia 1.11+, each project's `[sources]` entries resolve local sibling

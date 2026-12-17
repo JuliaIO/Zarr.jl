@@ -18,15 +18,15 @@ function typestr3(::Type{MaxLengthString{N, UInt32}}) where {N}
     return Dict{String, Any}(
         "name" => "fixed_length_utf32",
         "configuration" => Dict{String, Any}("length_bytes" => N * 4)
-        )
+    )
 end
 
 # TODO: Check raw types
-function typestr3(::Type{NTuple{N,UInt8}}) where {N}
-    return "r$(N*8)"
+function typestr3(::Type{NTuple{N, UInt8}}) where {N}
+    return "r$(N * 8)"
 end
 
-function typestr3(s::AbstractString, codecs=nothing)
+function typestr3(s::AbstractString, codecs = nothing)
     if !haskey(typemap3, s)
         if startswith(s, "r")
             num_bits = tryparse(Int, s[2:end])
@@ -34,7 +34,7 @@ function typestr3(s::AbstractString, codecs=nothing)
                 throw(ArgumentError("$s is not a known type"))
             end
             if mod(num_bits, 8) == 0
-                return NTuple{num_bits÷8,UInt8}
+                return NTuple{num_bits ÷ 8, UInt8}
             else
                 throw(ArgumentError("$s must describe a raw type with bit size that is a multiple of 8 bits"))
             end
@@ -60,10 +60,11 @@ function check_keys(d::AbstractDict, keys)
             throw(ArgumentError("Zarr v3 metadata must have a key called $key"))
         end
     end
+    return
 end
 
 """Metadata for Zarr version 3 arrays"""
-struct MetadataV3{T,N,P<:AbstractCodecPipeline,E<:AbstractChunkKeyEncoding} <: AbstractMetadata{T,N,E}
+struct MetadataV3{T, N, P <: AbstractCodecPipeline, E <: AbstractChunkKeyEncoding} <: AbstractMetadata{T, N, E}
     zarr_format::Int
     node_type::String
     shape::Base.RefValue{NTuple{N, Int}}
@@ -75,16 +76,18 @@ struct MetadataV3{T,N,P<:AbstractCodecPipeline,E<:AbstractChunkKeyEncoding} <: A
     # Julia (column-major) order, i.e. dimension_names[i] names size(A, i); `nothing`
     # marks an unnamed dimension. Reversed to C order when written to zarr.json.
     dimension_names::Union{Nothing, NTuple{N, Union{Nothing, String}}}
-    function MetadataV3{T2,N,P,E}(zarr_format, node_type, shape, chunks, dtype, pipeline, fill_value, chunk_key_encoding, dimension_names=nothing) where {T2,N,P,E}
+    function MetadataV3{T2, N, P, E}(zarr_format, node_type, shape, chunks, dtype, pipeline, fill_value, chunk_key_encoding, dimension_names = nothing) where {T2, N, P, E}
         zarr_format == 3 || throw(ArgumentError("MetadataV3 only functions if zarr_format == 3"))
         #Do some sanity checks to make sure we have a sane array
         any(<(0), shape) && throw(ArgumentError("Size must be positive"))
         any(<(1), chunks) && throw(ArgumentError("Chunk size must be >= 1 along each dimension"))
-        new{T2,N,P,E}(zarr_format, node_type, Base.RefValue{NTuple{N,Int}}(shape), chunks, dtype, pipeline, fill_value, chunk_key_encoding,
-            parse_dimension_names(dimension_names, N))
+        return new{T2, N, P, E}(
+            zarr_format, node_type, Base.RefValue{NTuple{N, Int}}(shape), chunks, dtype, pipeline, fill_value, chunk_key_encoding,
+            parse_dimension_names(dimension_names, N)
+        )
     end
 end
-MetadataV3{T2,N,P}(args...) where {T2,N,P} = MetadataV3{T2,N,P,ChunkKeyEncoding}(args...)
+MetadataV3{T2, N, P}(args...) where {T2, N, P} = MetadataV3{T2, N, P, ChunkKeyEncoding}(args...)
 zarr_format(::MetadataV3) = ZarrFormat(Val(3))
 
 """
@@ -112,20 +115,21 @@ array->array codecs, exactly one array->bytes codec, zero or more bytes->bytes
 codecs), to use that pipeline verbatim. `codecs` cannot be combined with a
 non-default `compressor`, `order`, or `endian`.
 """
-function MetadataV3{T2,N}(zarr_format, node_type, shape::NTuple{N,Int}, chunks::NTuple{N,Int},
+function MetadataV3{T2, N}(
+        zarr_format, node_type, shape::NTuple{N, Int}, chunks::NTuple{N, Int},
         dtype, fill_value;
-        order::Char='C',
-        endian::Symbol=:little,
-        compressor=default_compressor(),
-        codecs=nothing,
-        chunk_key_encoding::E=ChunkKeyEncoding('/', true),
-        dimension_names=nothing
+        order::Char = 'C',
+        endian::Symbol = :little,
+        compressor = default_compressor(),
+        codecs = nothing,
+        chunk_key_encoding::E = ChunkKeyEncoding('/', true),
+        dimension_names = nothing
     ) where {T2, N, E}
     if codecs !== nothing
         (compressor == default_compressor() && order == 'C' && endian == :little) ||
             throw(ArgumentError("`codecs` cannot be combined with `compressor`, `order`, or `endian`"))
         pipeline = Codecs.V3Codecs._codecs_to_v3pipeline(collect(Codecs.V3Codecs.V3Codec, codecs))
-        return MetadataV3{T2,N,typeof(pipeline),E}(zarr_format, node_type, shape, chunks, dtype, pipeline, fill_value, chunk_key_encoding, dimension_names)
+        return MetadataV3{T2, N, typeof(pipeline), E}(zarr_format, node_type, shape, chunks, dtype, pipeline, fill_value, chunk_key_encoding, dimension_names)
     end
     T_base = Base.nonmissingtype(T2)
     array_array_codecs = if order == 'F'
@@ -142,19 +146,19 @@ function MetadataV3{T2,N}(zarr_format, node_type, shape::NTuple{N,Int}, chunks::
     end
     bytes_bytes_codecs = v2_to_v3_codecs(compressor, typesize)
     pipeline = V3Pipeline(array_array_codecs, array_bytes_codec, bytes_bytes_codecs)
-    return MetadataV3{T2,N,typeof(pipeline),E}(zarr_format, node_type, shape, chunks, dtype, pipeline, fill_value, chunk_key_encoding, dimension_names)
+    return MetadataV3{T2, N, typeof(pipeline), E}(zarr_format, node_type, shape, chunks, dtype, pipeline, fill_value, chunk_key_encoding, dimension_names)
 end
 
 function Base.:(==)(m1::MetadataV3, m2::MetadataV3)
-  m1.zarr_format == m2.zarr_format &&
-  m1.node_type == m2.node_type &&
-  m1.shape[] == m2.shape[] &&
-  m1.chunks == m2.chunks &&
-  m1.dtype == m2.dtype &&
-  m1.fill_value == m2.fill_value &&
-  m1.pipeline == m2.pipeline &&
-  m1.chunk_key_encoding == m2.chunk_key_encoding &&
-  m1.dimension_names == m2.dimension_names
+    return m1.zarr_format == m2.zarr_format &&
+        m1.node_type == m2.node_type &&
+        m1.shape[] == m2.shape[] &&
+        m1.chunks == m2.chunks &&
+        m1.dtype == m2.dtype &&
+        m1.fill_value == m2.fill_value &&
+        m1.pipeline == m2.pipeline &&
+        m1.chunk_key_encoding == m2.chunk_key_encoding &&
+        m1.dimension_names == m2.dimension_names
 end
 
 """
@@ -173,29 +177,35 @@ function get_order(md::MetadataV3)
         return 'C'
     end
     if length(array_array) > 1
-        throw(ArgumentError(
-            "Cannot determine storage order: pipeline has $(length(array_array)) " *
-            "array->array codecs; composed permutations yield an indeterminate order"
-        ))
+        throw(
+            ArgumentError(
+                "Cannot determine storage order: pipeline has $(length(array_array)) " *
+                    "array->array codecs; composed permutations yield an indeterminate order"
+            )
+        )
     end
     codec = only(array_array)
     if !(codec isa Codecs.V3Codecs.TransposeCodec)
-        throw(ArgumentError(
-            "Cannot determine storage order: unrecognized array->array codec $(typeof(codec))"
-        ))
+        throw(
+            ArgumentError(
+                "Cannot determine storage order: unrecognized array->array codec $(typeof(codec))"
+            )
+        )
     end
     N = ndims(md)
-    c_perm  = ntuple(identity, N)
-    f_perm  = ntuple(i -> N - i + 1, N)
+    c_perm = ntuple(identity, N)
+    f_perm = ntuple(i -> N - i + 1, N)
     if codec.order == c_perm
         return 'C'
     elseif codec.order == f_perm
         return 'F'
     else
-        throw(ArgumentError(
-            "Cannot determine storage order: TransposeCodec permutation $(codec.order) " *
-            "is neither C order $c_perm nor F order $f_perm"
-        ))
+        throw(
+            ArgumentError(
+                "Cannot determine storage order: TransposeCodec permutation $(codec.order) " *
+                    "is neither C order $c_perm nor F order $f_perm"
+            )
+        )
     end
 end
 get_order(md::MetadataV2) = md.order
@@ -227,7 +237,7 @@ function Metadata3(d::AbstractDict, fill_as_missing)
         end
 
         group_pipeline = V3Pipeline((), Codecs.V3Codecs.BytesCodec(), ())
-        return MetadataV3{Int,0,typeof(group_pipeline),ChunkKeyEncoding}(zarr_format, node_type, (), (), "", group_pipeline, 0, ChunkKeyEncoding('/', true))
+        return MetadataV3{Int, 0, typeof(group_pipeline), ChunkKeyEncoding}(zarr_format, node_type, (), (), "", group_pipeline, 0, ChunkKeyEncoding('/', true))
     end
 
     # Array keys
@@ -283,7 +293,7 @@ function Metadata3(d::AbstractDict, fill_as_missing)
 
     fv = fill_value_decoding(d["fill_value"], T)::T
 
-    TU = (fv === nothing || !fill_as_missing) ? T : Union{T,Missing}
+    TU = (fv === nothing || !fill_as_missing) ? T : Union{T, Missing}
 
     chunk_key_encoding = parse_chunk_key_encoding(chunk_key_encoding)
     E = typeof(chunk_key_encoding)
@@ -294,7 +304,7 @@ function Metadata3(d::AbstractDict, fill_as_missing)
     dimension_names = get(d, "dimension_names", nothing)
     isnothing(dimension_names) || (dimension_names = reverse(dimension_names))
 
-    MetadataV3{TU, N, typeof(pipeline), E}(
+    return MetadataV3{TU, N, typeof(pipeline), E}(
         zarr_format,
         node_type,
         NTuple{N, Int}(shape) |> reverse,
@@ -308,19 +318,20 @@ function Metadata3(d::AbstractDict, fill_as_missing)
 end
 
 "Construct MetadataV3 based on your data"
-function Metadata3(A::AbstractArray{T, N}, chunks::NTuple{N, Int};
-        node_type::String="array",
-        compressor=default_compressor(),
-        fill_value::Union{T, Nothing}=nothing,
-        order::Char='C',
-        endian::Symbol=:little,
-        filters=nothing,
-        codecs=nothing,
+function Metadata3(
+        A::AbstractArray{T, N}, chunks::NTuple{N, Int};
+        node_type::String = "array",
+        compressor = default_compressor(),
+        fill_value::Union{T, Nothing} = nothing,
+        order::Char = 'C',
+        endian::Symbol = :little,
+        filters = nothing,
+        codecs = nothing,
         fill_as_missing = false,
         dimension_separator::Char = '/',
-        dimension_names=nothing
+        dimension_names = nothing
     ) where {T, N}
-    T2 = (fill_value === nothing || !fill_as_missing) ? T : Union{T,Missing}
+    T2 = (fill_value === nothing || !fill_as_missing) ? T : Union{T, Missing}
     if fill_value === nothing
         fill_value = zero(T)
     end
@@ -331,19 +342,19 @@ function Metadata3(A::AbstractArray{T, N}, chunks::NTuple{N, Int};
         chunks,
         typestr3(eltype(A)),
         fill_value;
-        order=order,
-        endian=endian,
-        compressor=compressor,
-        codecs=codecs,
-        chunk_key_encoding=ChunkKeyEncoding(dimension_separator, true),
-        dimension_names=dimension_names
+        order = order,
+        endian = endian,
+        compressor = compressor,
+        codecs = codecs,
+        chunk_key_encoding = ChunkKeyEncoding(dimension_separator, true),
+        dimension_names = dimension_names
     )
 end
 
-function lower3(md::MetadataV3{T}) where T
-    chunk_grid = Dict{String,Any}(
+function lower3(md::MetadataV3{T}) where {T}
+    chunk_grid = Dict{String, Any}(
         "name" => "regular",
-        "configuration" => Dict{String,Any}(
+        "configuration" => Dict{String, Any}(
             "chunk_shape" => md.chunks |> reverse
         )
     )
@@ -368,29 +379,31 @@ function lower3(md::MetadataV3{T}) where T
     return d
 end
 
-function Metadata(A::AbstractArray{T,N}, chunks::NTuple{N,Int}, ::ZarrFormat{3};
-        node_type::String="array",
-        compressor::C=default_compressor(),
-        fill_value::Union{T, Nothing}=nothing,
-        order::Char='C',
-        endian::Symbol=:little,
-        filters::F=nothing,
-        codecs=nothing,
+function Metadata(
+        A::AbstractArray{T, N}, chunks::NTuple{N, Int}, ::ZarrFormat{3};
+        node_type::String = "array",
+        compressor::C = default_compressor(),
+        fill_value::Union{T, Nothing} = nothing,
+        order::Char = 'C',
+        endian::Symbol = :little,
+        filters::F = nothing,
+        codecs = nothing,
         fill_as_missing = false,
-        chunk_key_encoding::E=ChunkKeyEncoding('/', true),
-        dimension_names=nothing
+        chunk_key_encoding::E = ChunkKeyEncoding('/', true),
+        dimension_names = nothing
     ) where {T, N, C, F, E}
-    return Metadata3(A, chunks;
-        node_type=node_type,
-        compressor=compressor,
-        fill_value=fill_value,
-        order=order,
-        endian=endian,
-        filters=filters,
-        codecs=codecs,
-        fill_as_missing=fill_as_missing,
-        dimension_separator=chunk_key_encoding.sep,
-        dimension_names=dimension_names
+    return Metadata3(
+        A, chunks;
+        node_type = node_type,
+        compressor = compressor,
+        fill_value = fill_value,
+        order = order,
+        endian = endian,
+        filters = filters,
+        codecs = codecs,
+        fill_as_missing = fill_as_missing,
+        dimension_separator = chunk_key_encoding.sep,
+        dimension_names = dimension_names
     )
 end
 

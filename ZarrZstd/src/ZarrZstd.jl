@@ -18,7 +18,7 @@ using ZarrCore.Codecs.V3Codecs: V3Codec
 
 # `reinterpret` requires a one-based, non-zero-dimensional array.
 _reinterpret(::Type{T}, x::AbstractArray{S, 0}) where {T, S} = reinterpret(T, reshape(x, 1))
-_reinterpret(::Type{T}, x::AbstractArray) where T = reinterpret(T, x)
+_reinterpret(::Type{T}, x::AbstractArray) where {T} = reinterpret(T, x)
 
 # ## Zarr v2: `ZstdCompressor`
 
@@ -32,42 +32,42 @@ struct ZstdCompressor <: Compressor
     config::ZstdEncodeOptions
 end
 
-ZstdCompressor(;level=0, checksum::Bool=false) = ZstdCompressor(ZstdEncodeOptions(;compressionLevel=level, checksum))
+ZstdCompressor(; level = 0, checksum::Bool = false) = ZstdCompressor(ZstdEncodeOptions(; compressionLevel = level, checksum))
 
 function ZarrCore.getCompressor(::Type{ZstdCompressor}, d::Dict)
-    ZstdCompressor(;
-        level=get(Returns(0), d, "level"),
-        checksum=Bool(get(Returns(false), d, "checksum")),
+    return ZstdCompressor(;
+        level = get(Returns(0), d, "level"),
+        checksum = Bool(get(Returns(false), d, "checksum")),
     )
 end
 
 function ZarrCore.zuncompress(a, z::ZstdCompressor, T)
     result = decode(z.config.codec, a)
-    _reinterpret(Base.nonmissingtype(T),result)
+    return _reinterpret(Base.nonmissingtype(T), result)
 end
 
 function ZarrCore.zuncompress!(data::DenseArray, compressed, z::ZstdCompressor)
     decode!(z.config.codec, reinterpret(UInt8, vec(data)), compressed)
-    data
+    return data
 end
 
 function ZarrCore.zcompress(a, z::ZstdCompressor)
-    encode(z.config, reinterpret(UInt8, vec(a)))
+    return encode(z.config, reinterpret(UInt8, vec(a)))
 end
 
 function JSON.lower(z::ZstdCompressor)
     # Matching behavior in zarr-python to work with TensorStore
     # Ref https://github.com/JuliaIO/Zarr.jl/issues/193
     # Hotfix for https://github.com/zarr-developers/zarr-python/issues/2647
-    if z.config.checksum
-        Dict("id"=>"zstd", "level" => z.config.compressionLevel, "checksum" => z.config.checksum)
+    return if z.config.checksum
+        Dict("id" => "zstd", "level" => z.config.compressionLevel, "checksum" => z.config.checksum)
     else
-        Dict("id"=>"zstd", "level" => z.config.compressionLevel)
+        Dict("id" => "zstd", "level" => z.config.compressionLevel)
     end
 end
 
 function ZarrCore.v2_to_v3_codecs(z::ZstdCompressor, typesize::Int)
-    (ZstdV3Codec(z.config.compressionLevel),)
+    return (ZstdV3Codec(z.config.compressionLevel),)
 end
 
 # ## Zarr v3: `ZstdV3Codec`
@@ -85,22 +85,22 @@ ZstdV3Codec() = ZstdV3Codec(3)
 V3Codecs.name(::ZstdV3Codec) = "zstd"
 
 function JSON.lower(c::ZstdV3Codec)
-    Dict("name" => "zstd", "configuration" => Dict("level" => c.level))
+    return Dict("name" => "zstd", "configuration" => Dict("level" => c.level))
 end
 
 function V3Codecs.codec_encode(c::ZstdV3Codec, data::Vector{UInt8})
-    comp = ZstdCompressor(level=c.level)
+    comp = ZstdCompressor(level = c.level)
     return ZarrCore.zcompress(data, comp)
 end
 
 function V3Codecs.codec_decode(c::ZstdV3Codec, encoded::Vector{UInt8})
-    comp = ZstdCompressor(level=c.level)
+    comp = ZstdCompressor(level = c.level)
     return collect(ZarrCore.zuncompress(encoded, comp, UInt8))
 end
 
 # Cross-package registrations must run after precompilation.
 function __init__()
-    ZarrCore.should_register_at_init() && register!()
+    return ZarrCore.should_register_at_init() && register!()
 end
 
 """
@@ -116,7 +116,7 @@ restores or overwrites ZarrZstd's own registry entries.
 """
 function register!()
     ZarrCore.compressortypes["zstd"] = ZstdCompressor
-    V3Codecs.register_codec("zstd", ZstdV3Codec) do config, ctx
+    return V3Codecs.register_codec("zstd", ZstdV3Codec) do config, ctx
         ZstdV3Codec(get(config, "level", 3))
     end
 end

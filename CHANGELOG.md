@@ -15,6 +15,7 @@ This changelog covers every package in this repository. Version headings follow 
 - Add zparent function to access the parent of a given ZGroup or ZArray [#370](https://github.com/JuliaIO/Zarr.jl/issues/370)
 - Add == and hash overload for ZGroup which compares storage and path. 
   This makes comparison feasible also for large datasets [#370](https://github.com/JuliaIO/Zarr.jl/issues/370)
+- The code is now formatted with [Runic](https://github.com/fredrikekre/Runic.jl), and a `Formatting` CI job checks every pull request. Run `julia tools/formatter/format.jl` to format your changes. This changes formatting only, not behaviour.
 - `zcreate` converts `fill_value` to the element type again, as in v0.9, so `zcreate(Float32, 10; fill_value=1.0)` works. A value that an integer element type cannot hold exactly, such as `fill_value=1.5` for an `Int` array, throws an `InexactError`. Fixes [#292](https://github.com/JuliaIO/Zarr.jl/issues/292)
 
 ## v0.11.2 - 2026-10-16

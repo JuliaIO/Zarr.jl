@@ -6,9 +6,9 @@ import Preferences
 using OrderedCollections: OrderedDict
 
 struct ZarrFormat{V}
-  version::Val{V}
+    version::Val{V}
 end
-Base.Int(v::ZarrFormat{V}) where V = V
+Base.Int(v::ZarrFormat{V}) where {V} = V
 @inline ZarrFormat(v::Int) = ZarrFormat(Val(v))
 ZarrFormat(v::ZarrFormat) = v
 #Default Zarr Version
@@ -34,8 +34,8 @@ import .Codecs.V3Codecs: V3Codec, BytesCodec, CRC32cCodec,
 # User-facing exports. Extension APIs are declared in public_names_core.jl.
 
 export ZArray, ZGroup, zopen, zzeros, zcreate, zgroup, zarrcache,
-  storagesize, storageratio, zinfo,
-  DirectoryStore
+    storagesize, storageratio, zinfo,
+    DirectoryStore
 
 @static if VERSION >= v"1.11"
     include("public_names_core.jl")

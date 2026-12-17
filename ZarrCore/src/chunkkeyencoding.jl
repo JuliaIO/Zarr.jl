@@ -18,11 +18,11 @@ default_prefix(::ZarrFormat{3}) = true
 const DS = default_sep(DV)
 
 @inline function citostring(e::ChunkKeyEncoding, i::CartesianIndex)
-  if e.prefix
-    "c$(e.sep)" * join(reverse((i - oneunit(i)).I), e.sep)
-  else
-    join(reverse((i - oneunit(i)).I), e.sep)
-  end
+    return if e.prefix
+        "c$(e.sep)" * join(reverse((i - oneunit(i)).I), e.sep)
+    else
+        join(reverse((i - oneunit(i)).I), e.sep)
+    end
 end
 @inline citostring(e::ChunkKeyEncoding, ::CartesianIndex{0}) = e.prefix ? "c$(e.sep)0" : "0"
 
@@ -36,12 +36,12 @@ directly usable by other software without Zarr-specific tooling.
 
 Per the zarr-extensions `suffix` chunk-key-encoding proposal.
 """
-struct SuffixChunkKeyEncoding{E<:AbstractChunkKeyEncoding} <: AbstractChunkKeyEncoding
+struct SuffixChunkKeyEncoding{E <: AbstractChunkKeyEncoding} <: AbstractChunkKeyEncoding
     suffix::String
     base_encoding::E
 end
 
-SuffixChunkKeyEncoding(suffix::String; sep::Char='/', prefix::Bool=true) =
+SuffixChunkKeyEncoding(suffix::String; sep::Char = '/', prefix::Bool = true) =
     SuffixChunkKeyEncoding(suffix, ChunkKeyEncoding(sep, prefix))
 
 @inline citostring(e::SuffixChunkKeyEncoding, i::CartesianIndex) =
@@ -49,16 +49,16 @@ SuffixChunkKeyEncoding(suffix::String; sep::Char='/', prefix::Bool=true) =
 
 """Serialize an `AbstractChunkKeyEncoding` to a JSON-compatible dict."""
 function lower_chunk_key_encoding(e::ChunkKeyEncoding)
-    Dict{String,Any}(
+    return Dict{String, Any}(
         "name" => e.prefix ? "default" : "v2",
-        "configuration" => Dict{String,Any}("separator" => string(e.sep))
+        "configuration" => Dict{String, Any}("separator" => string(e.sep))
     )
 end
 
 function lower_chunk_key_encoding(e::SuffixChunkKeyEncoding)
-    Dict{String,Any}(
+    return Dict{String, Any}(
         "name" => "suffix",
-        "configuration" => Dict{String,Any}(
+        "configuration" => Dict{String, Any}(
             "suffix" => e.suffix,
             "base_encoding" => lower_chunk_key_encoding(e.base_encoding)
         )
@@ -98,8 +98,8 @@ Supports do-block syntax:
         MyEncoding(config["param"])
     end
 """
-function register_chunk_key_encoding(parser::Function, name::String, ::Type{T}) where {T<:AbstractChunkKeyEncoding}
-    chunk_key_encoding_parsers[name] = ChunkKeyEncodingEntry(T, parser)
+function register_chunk_key_encoding(parser::Function, name::String, ::Type{T}) where {T <: AbstractChunkKeyEncoding}
+    return chunk_key_encoding_parsers[name] = ChunkKeyEncodingEntry(T, parser)
 end
 register_chunk_key_encoding(parser::Function, name::String) =
     register_chunk_key_encoding(parser, name, AbstractChunkKeyEncoding)
@@ -112,7 +112,7 @@ Parse a chunk key encoding dict (as found in `zarr.json`) into an
 """
 function parse_chunk_key_encoding(d::AbstractDict)::AbstractChunkKeyEncoding
     name = d["name"]
-    config = get(d, "configuration", Dict{String,Any}())::Dict{String,Any}
+    config = get(d, "configuration", Dict{String, Any}())::Dict{String, Any}
     haskey(chunk_key_encoding_parsers, name) ||
         throw(ArgumentError("Unknown chunk_key_encoding of name, $name"))
     entry = chunk_key_encoding_parsers[name]
@@ -134,4 +134,4 @@ register_chunk_key_encoding("suffix", SuffixChunkKeyEncoding) do config
     SuffixChunkKeyEncoding(suffix_str, base)
 end
 
-_concatpath(p,s) = isempty(p) ? s : rstrip(p,'/') * '/' * s
+_concatpath(p, s) = isempty(p) ? s : rstrip(p, '/') * '/' * s

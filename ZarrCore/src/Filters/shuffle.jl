@@ -12,24 +12,26 @@ ShuffleFilter(; elementsize = 4) = ShuffleFilter(elementsize)
 
 function _do_shuffle!(dest::AbstractVector{UInt8}, source::AbstractVector{UInt8}, elementsize::Csize_t)
     count = fld(length(source), elementsize) # elementsize is in bytes, so this works
-    for i in 0:(count-1)
+    for i in 0:(count - 1)
         offset = i * elementsize
-        for byte_index in 0:(elementsize-1)
+        for byte_index in 0:(elementsize - 1)
             j = byte_index * count + i
-            dest[j+1] = source[offset + byte_index+1]
+            dest[j + 1] = source[offset + byte_index + 1]
         end
     end
+    return
 end
 
 function _do_unshuffle!(dest::AbstractVector{UInt8}, source::AbstractVector{UInt8}, elementsize::Csize_t)
     count = fld(length(source), elementsize) # elementsize is in bytes, so this works
-    for i in 0:(elementsize-1)
+    for i in 0:(elementsize - 1)
         offset = i * count
-        for byte_index in 0:(count-1)
+        for byte_index in 0:(count - 1)
             j = byte_index * elementsize + i
-            dest[j+1] = source[offset + byte_index+1]
+            dest[j + 1] = source[offset + byte_index + 1]
         end
     end
+    return
 end
 
 function zencode(a::AbstractArray, c::ShuffleFilter)

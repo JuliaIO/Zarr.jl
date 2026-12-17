@@ -37,7 +37,7 @@ abstract type Compressor end
 abstract type AbstractCodecPipeline end
 
 """Zarr v2 compressor and filter pipeline."""
-struct V2Pipeline{C<:Compressor, F} <: AbstractCodecPipeline
+struct V2Pipeline{C <: Compressor, F} <: AbstractCodecPipeline
     compressor::C
     filters::F
 end

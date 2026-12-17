@@ -6,7 +6,7 @@ import ...ZarrCore: AbstractCodecPipeline, V3Pipeline, pipeline_encode, pipeline
 using CRC32c: CRC32c
 using JSON: JSON
 
-abstract type V3Codec{In,Out} end
+abstract type V3Codec{In, Out} end
 
 """
     name(codec::V3Codec) -> String
@@ -82,8 +82,8 @@ Supports do-block syntax:
         MyCodec(config["param"])
     end
 """
-function register_codec(parser::Function, name::String, ::Type{T}) where {T<:V3Codec}
-    codec_parsers[name] = CodecEntry(T, parser)
+function register_codec(parser::Function, name::String, ::Type{T}) where {T <: V3Codec}
+    return codec_parsers[name] = CodecEntry(T, parser)
 end
 register_codec(parser::Function, name::String) = register_codec(parser, name, V3Codec)
 
@@ -92,7 +92,7 @@ struct BytesCodec <: V3Codec{:array, :bytes}
     function BytesCodec(endian::Symbol)
         endian ∈ (:little, :big) ||
             throw(ArgumentError("BytesCodec endian must be :little or :big, got :$endian"))
-        new(endian)
+        return new(endian)
     end
 end
 BytesCodec() = BytesCodec(:little)
@@ -102,8 +102,8 @@ is_fixed_size(::BytesCodec) = true
 register_codec("bytes", BytesCodec) do config, ctx
     endian_str = get(config, "endian", "little")
     endian = endian_str == "little" ? :little :
-             endian_str == "big"    ? :big    :
-             throw(ArgumentError("Unknown endian: \"$endian_str\""))
+        endian_str == "big" ? :big :
+        throw(ArgumentError("Unknown endian: \"$endian_str\""))
     BytesCodec(endian)
 end
 
@@ -114,9 +114,9 @@ struct CRC32cCodec <: V3Codec{:bytes, :bytes}
 end
 name(::CRC32cCodec) = "crc32c"
 
-function crc32c_stream!(output::IO, input::IO; buffer = Vector{UInt8}(undef, 1024*32))
+function crc32c_stream!(output::IO, input::IO; buffer = Vector{UInt8}(undef, 1024 * 32))
     hash::UInt32 = 0x00000000
-    while(bytesavailable(input) > 0)
+    while (bytesavailable(input) > 0)
         sized_buffer = @view(buffer[1:min(length(buffer), bytesavailable(input))])
         read!(input, sized_buffer)
         write(output, sized_buffer)
@@ -125,8 +125,8 @@ function crc32c_stream!(output::IO, input::IO; buffer = Vector{UInt8}(undef, 102
     return hash
 end
 function zencode!(encoded::Vector{UInt8}, data::Vector{UInt8}, c::CRC32cCodec)
-    output = IOBuffer(encoded, read=false, write=true)
-    input = IOBuffer(data, read=true, write=false)
+    output = IOBuffer(encoded, read = false, write = true)
+    input = IOBuffer(data, read = true, write = false)
     zencode!(output, input, c)
     return take!(output)
 end
@@ -136,16 +136,16 @@ function zencode!(output::IO, input::IO, c::CRC32cCodec)
     return output
 end
 function zdecode!(encoded::Vector{UInt8}, data::Vector{UInt8}, c::CRC32cCodec)
-    output = IOBuffer(encoded, read=false, write=true)
-    input = IOBuffer(data, read=true, write=true)
+    output = IOBuffer(encoded, read = false, write = true)
+    input = IOBuffer(data, read = true, write = true)
     zdecode!(output, input, c)
     return take!(output)
 end
 function zdecode!(output::IOBuffer, input::IOBuffer, c::CRC32cCodec)
     input_vec = take!(input)
-    truncated_input = IOBuffer(@view(input_vec[1:end-4]); read=true, write=false)
+    truncated_input = IOBuffer(@view(input_vec[1:(end - 4)]); read = true, write = false)
     hash = crc32c_stream!(output, truncated_input)
-    if input_vec[end-3:end] != reinterpret(UInt8, [hash])
+    if input_vec[(end - 3):end] != reinterpret(UInt8, [hash])
         throw(IOError("CRC32c hash does not match"))
     end
     return output
@@ -163,17 +163,19 @@ them concatenated with an index that maps inner chunk coordinates to byte ranges
 - `index_codecs`: `V3Pipeline` for encoding/decoding the shard index
 - `index_location`: Location of index in shard file, either `:start` or `:end`
 """
-struct ShardingCodec{N, P1<:AbstractCodecPipeline, P2<:AbstractCodecPipeline} <: V3Codec{:array, :bytes}
-    chunk_shape::NTuple{N,Int}
+struct ShardingCodec{N, P1 <: AbstractCodecPipeline, P2 <: AbstractCodecPipeline} <: V3Codec{:array, :bytes}
+    chunk_shape::NTuple{N, Int}
     codecs::P1
     index_codecs::P2
     index_location::Symbol
-    function ShardingCodec(chunk_shape::NTuple{N,Int}, codecs::P1, index_codecs::P2,
-            index_location::Symbol) where {N, P1<:AbstractCodecPipeline, P2<:AbstractCodecPipeline}
+    function ShardingCodec(
+            chunk_shape::NTuple{N, Int}, codecs::P1, index_codecs::P2,
+            index_location::Symbol
+        ) where {N, P1 <: AbstractCodecPipeline, P2 <: AbstractCodecPipeline}
         # Enforce the fixed-size index invariant for every construction path
         # (JSON parsing, explicit `codecs=`, nested shards).
         index_codecs isa V3Pipeline && validate_index_pipeline(index_codecs)
-        new{N,P1,P2}(chunk_shape, codecs, index_codecs, index_location)
+        return new{N, P1, P2}(chunk_shape, codecs, index_codecs, index_location)
     end
 end
 name(::ShardingCodec) = "sharding_indexed"
@@ -192,30 +194,37 @@ relies on the encoded size being unchanged.
 """
 function validate_index_pipeline(p::V3Pipeline)
     for codec in p.array_array
-        is_fixed_size(codec) || throw(ArgumentError(
-            "index_codecs array→array codec '$(name(codec))' ($(typeof(codec))) is not " *
-            "fixed-size. Variable-size codecs would corrupt the shard index."
-        ))
+        is_fixed_size(codec) || throw(
+            ArgumentError(
+                "index_codecs array→array codec '$(name(codec))' ($(typeof(codec))) is not " *
+                    "fixed-size. Variable-size codecs would corrupt the shard index."
+            )
+        )
     end
-    is_fixed_size(p.array_bytes) || throw(ArgumentError(
-        "index_codecs array→bytes codec '$(name(p.array_bytes))' ($(typeof(p.array_bytes))) " *
-        "is not fixed-size. Variable-size codecs would make the encoded index size unpredictable."
-    ))
+    is_fixed_size(p.array_bytes) || throw(
+        ArgumentError(
+            "index_codecs array→bytes codec '$(name(p.array_bytes))' ($(typeof(p.array_bytes))) " *
+                "is not fixed-size. Variable-size codecs would make the encoded index size unpredictable."
+        )
+    )
     for codec in p.bytes_bytes
-        is_fixed_size(codec) || throw(ArgumentError(
-            "index_codecs bytes→bytes codec '$(name(codec))' ($(typeof(codec))) is not " *
-            "fixed-size. Variable-size compressors would corrupt the shard index."
-        ))
+        is_fixed_size(codec) || throw(
+            ArgumentError(
+                "index_codecs bytes→bytes codec '$(name(codec))' ($(typeof(codec))) is not " *
+                    "fixed-size. Variable-size compressors would corrupt the shard index."
+            )
+        )
     end
+    return
 end
 
 register_codec("sharding_indexed", ShardingCodec) do config, ctx
     N = length(config["chunk_shape"])
     # Zarr spec stores chunk_shape in C-order (row-major); reverse for Julia column-major
-    chunk_shape    = NTuple{N,Int}(reverse(Int.(config["chunk_shape"])))
-    data_pipeline  = getCodec(config["codecs"], ctx)
+    chunk_shape = NTuple{N, Int}(reverse(Int.(config["chunk_shape"])))
+    data_pipeline = getCodec(config["codecs"], ctx)
     # Index encodes UInt64 offset/nbytes pairs, so use a UInt64-specific context
-    index_ctx      = (elsize = sizeof(UInt64),)
+    index_ctx = (elsize = sizeof(UInt64),)
     index_pipeline = getCodec(config["index_codecs"], index_ctx)
     index_location = Symbol(get(config, "index_location", "end"))
     ShardingCodec(chunk_shape, data_pipeline, index_pipeline, index_location)
@@ -228,7 +237,7 @@ then zero or more bytes→bytes codecs.
 """
 function _codecs_to_v3pipeline(codecs::Vector{<:V3Codec})
     aa = V3Codec{:array, :array}[]
-    ab::Union{Nothing,V3Codec{:array, :bytes}} = nothing
+    ab::Union{Nothing, V3Codec{:array, :bytes}} = nothing
     bb = V3Codec{:bytes, :bytes}[]
     for codec in codecs
         if ab === nothing
@@ -261,7 +270,7 @@ function _pipeline_to_codec_list(p::V3Pipeline)
 end
 
 function JSON.lower(c::BytesCodec)
-    Dict("name" => "bytes", "configuration" => Dict("endian" => string(c.endian)))
+    return Dict("name" => "bytes", "configuration" => Dict("endian" => string(c.endian)))
 end
 
 """
@@ -274,9 +283,9 @@ function JSON.lower(c::ShardingCodec)
     return Dict(
         "name" => "sharding_indexed",
         "configuration" => Dict(
-            "chunk_shape"   => collect(reverse(c.chunk_shape)),
-            "codecs"        => _pipeline_to_codec_list(c.codecs),
-            "index_codecs"  => _pipeline_to_codec_list(c.index_codecs),
+            "chunk_shape" => collect(reverse(c.chunk_shape)),
+            "codecs" => _pipeline_to_codec_list(c.codecs),
+            "index_codecs" => _pipeline_to_codec_list(c.index_codecs),
             "index_location" => string(c.index_location)
         )
     )
@@ -289,13 +298,13 @@ Deserialize a V3 codec from a JSON dict by dispatching through the `codec_parser
 registry. `ctx` is an optional context value (e.g. a NamedTuple with `shape` and
 `elsize`) forwarded to the registered parser.
 """
-function getCodec(d::Dict, ctx=nothing)
+function getCodec(d::Dict, ctx = nothing)
     codec_name = d["name"]
     codec_name = replace(codec_name, r"^numcodecs\." => "")
     haskey(codec_parsers, codec_name) ||
         throw(ArgumentError("Zarr.jl does not support the $codec_name codec"))
     entry = codec_parsers[codec_name]
-    config = get(d, "configuration", Dict{String,Any}())
+    config = get(d, "configuration", Dict{String, Any}())
     return entry.parser(config, ctx)::entry.return_type
 end
 
@@ -304,7 +313,7 @@ end
 
 Deserialize a list of V3 codec dicts into a `V3Pipeline`.
 """
-function getCodec(dicts::Vector, ctx=nothing)
+function getCodec(dicts::Vector, ctx = nothing)
     return _codecs_to_v3pipeline([getCodec(d, ctx) for d in dicts])
 end
 
@@ -337,7 +346,7 @@ end
 
 Create an empty shard index with all chunks marked as empty.
 """
-function ShardIndex(chunks_per_shard::NTuple{N,Int}) where N
+function ShardIndex(chunks_per_shard::NTuple{N, Int}) where {N}
     return ShardIndex{N}(fill(ChunkShardInfo(), chunks_per_shard))
 end
 
@@ -346,7 +355,7 @@ end
 
 Get the byte range `(offset, offset+nbytes)` for a chunk, or `nothing` if the chunk is empty.
 """
-function get_chunk_slice(idx::ShardIndex, chunk_coords::NTuple{N,Int}) where N
+function get_chunk_slice(idx::ShardIndex, chunk_coords::NTuple{N, Int}) where {N}
     info = idx.chunks[chunk_coords...]
     info.offset == MAX_UINT64 && info.nbytes == MAX_UINT64 && return nothing
     return (Int(info.offset), Int(info.offset + info.nbytes))
@@ -357,8 +366,8 @@ end
 
 Set the byte range for a chunk in the index.
 """
-function set_chunk_slice!(idx::ShardIndex, chunk_coords::NTuple{N,Int}, offset::Int, nbytes::Int) where N
-    idx.chunks[chunk_coords...] = ChunkShardInfo(UInt64(offset), UInt64(nbytes))
+function set_chunk_slice!(idx::ShardIndex, chunk_coords::NTuple{N, Int}, offset::Int, nbytes::Int) where {N}
+    return idx.chunks[chunk_coords...] = ChunkShardInfo(UInt64(offset), UInt64(nbytes))
 end
 
 """
@@ -366,8 +375,8 @@ end
 
 Mark a chunk as empty in the index.
 """
-function set_chunk_empty!(idx::ShardIndex, chunk_coords::NTuple{N,Int}) where N
-    idx.chunks[chunk_coords...] = ChunkShardInfo()
+function set_chunk_empty!(idx::ShardIndex, chunk_coords::NTuple{N, Int}) where {N}
+    return idx.chunks[chunk_coords...] = ChunkShardInfo()
 end
 
 """
@@ -375,7 +384,7 @@ end
 
 Calculate how many inner chunks fit in each dimension of a shard.
 """
-function calculate_chunks_per_shard(shard_shape::NTuple{N,Int}, chunk_shape::NTuple{N,Int}) where N
+function calculate_chunks_per_shard(shard_shape::NTuple{N, Int}, chunk_shape::NTuple{N, Int}) where {N}
     return ntuple(i -> cld(shard_shape[i], chunk_shape[i]), N)
 end
 
@@ -385,10 +394,10 @@ end
 Get the array slice ranges for an inner chunk within a shard.
 `chunk_coords` are 1-based indices into the grid of inner chunks.
 """
-function get_chunk_slice_in_shard(chunk_coords::NTuple{N,Int}, chunk_shape::NTuple{N,Int}, shard_shape::NTuple{N,Int}) where N
+function get_chunk_slice_in_shard(chunk_coords::NTuple{N, Int}, chunk_shape::NTuple{N, Int}, shard_shape::NTuple{N, Int}) where {N}
     return ntuple(N) do i
         start_idx = (chunk_coords[i] - 1) * chunk_shape[i] + 1
-        end_idx   = min(chunk_coords[i] * chunk_shape[i], shard_shape[i])
+        end_idx = min(chunk_coords[i] * chunk_shape[i], shard_shape[i])
         start_idx:end_idx
     end
 end
@@ -402,13 +411,13 @@ The index is linearized in column-major order (matching `CartesianIndices` itera
 with alternating offset/nbytes values per inner chunk:
 `[chunk_0_offset, chunk_0_nbytes, chunk_1_offset, chunk_1_nbytes, ...]`
 """
-function encode_shard_index(index::ShardIndex{N}, c::ShardingCodec) where N
-    n_chunks   = length(index.chunks)
+function encode_shard_index(index::ShardIndex{N}, c::ShardingCodec) where {N}
+    n_chunks = length(index.chunks)
     index_data = Vector{UInt64}(undef, 2 * n_chunks)
     idx = 1
     for cart_idx in CartesianIndices(index.chunks)
         info = index.chunks[cart_idx]
-        index_data[idx]     = info.offset
+        index_data[idx] = info.offset
         index_data[idx + 1] = info.nbytes
         idx += 2
     end
@@ -423,8 +432,8 @@ Decode the shard index from bytes using `c.index_codecs`.
 The bytes encode alternating offset/nbytes pairs in column-major order:
 `[offset0, nbytes0, offset1, nbytes1, ...]`
 """
-function decode_shard_index(index_bytes::Vector{UInt8}, chunks_per_shard::NTuple{N,Int}, c::ShardingCodec) where N
-    n_chunks   = prod(chunks_per_shard)
+function decode_shard_index(index_bytes::Vector{UInt8}, chunks_per_shard::NTuple{N, Int}, c::ShardingCodec) where {N}
+    n_chunks = prod(chunks_per_shard)
     index_data = Vector{UInt64}(undef, n_chunks * 2)
     pipeline_decode!(c.index_codecs, index_data, index_bytes)
 
@@ -437,7 +446,7 @@ function decode_shard_index(index_bytes::Vector{UInt8}, chunks_per_shard::NTuple
     return ShardIndex{N}(chunks)
 end
 
-const _encoded_index_size_cache = Dict{Tuple{Tuple{Vararg{Int}},V3Pipeline},Int}()
+const _encoded_index_size_cache = Dict{Tuple{Tuple{Vararg{Int}}, V3Pipeline}, Int}()
 const _encoded_index_size_cache_lock = ReentrantLock()
 
 """
@@ -449,7 +458,7 @@ Per the Zarr v3 spec, the initial index size is `16 * prod(chunks_per_shard)` by
 (two `UInt64` values per inner chunk), transformed by each fixed-size index codec.
 Results are cached by `(chunks_per_shard, c.index_codecs)` to avoid repeated encoding.
 """
-function compute_encoded_index_size(chunks_per_shard::NTuple{N,Int}, c::ShardingCodec) where N
+function compute_encoded_index_size(chunks_per_shard::NTuple{N, Int}, c::ShardingCodec) where {N}
     key = (chunks_per_shard, c.index_codecs)
     Base.@lock _encoded_index_size_cache_lock begin
         return get!(_encoded_index_size_cache, key) do
@@ -464,18 +473,18 @@ end
 Encode `data` (a full outer chunk / shard) into sharded binary format.
 Inner chunks are encoded with `c.codecs`; the index is encoded with `c.index_codecs`.
 """
-function zencode!(encoded::Vector{UInt8}, data::AbstractArray, c::ShardingCodec{N}) where N
-    shard_shape      = size(data)
+function zencode!(encoded::Vector{UInt8}, data::AbstractArray, c::ShardingCodec{N}) where {N}
+    shard_shape = size(data)
     chunks_per_shard = calculate_chunks_per_shard(shard_shape, c.chunk_shape)
 
-    index          = ShardIndex(chunks_per_shard)
-    chunk_buffers  = Vector{UInt8}[]
+    index = ShardIndex(chunks_per_shard)
+    chunk_buffers = Vector{UInt8}[]
     current_offset = 0
 
     for cart_idx in CartesianIndices(chunks_per_shard)
-        chunk_coords  = Tuple(cart_idx)
-        slice_ranges  = get_chunk_slice_in_shard(chunk_coords, c.chunk_shape, shard_shape)
-        inner_shape   = ntuple(i -> length(slice_ranges[i]), N)
+        chunk_coords = Tuple(cart_idx)
+        slice_ranges = get_chunk_slice_in_shard(chunk_coords, c.chunk_shape, shard_shape)
+        inner_shape = ntuple(i -> length(slice_ranges[i]), N)
         # Per spec, partial inner chunks at shard edges must be padded to chunk_shape
         chunk_data = if inner_shape == c.chunk_shape
             data[slice_ranges...]
@@ -498,7 +507,7 @@ function zencode!(encoded::Vector{UInt8}, data::AbstractArray, c::ShardingCodec{
     end
 
     encoded_index = encode_shard_index(index, c)
-    index_size    = length(encoded_index)
+    index_size = length(encoded_index)
 
     # If index is at the start, shift all chunk offsets to account for it
     if c.index_location == :start
@@ -513,7 +522,7 @@ function zencode!(encoded::Vector{UInt8}, data::AbstractArray, c::ShardingCodec{
         # validate_index_pipeline already enforces fixed-size codecs, so this must hold
         length(encoded_index) == index_size || error(
             "index_codecs produced different sizes on re-encoding ($(index_size) → " *
-            "$(length(encoded_index))): only fixed-size codecs are permitted"
+                "$(length(encoded_index))): only fixed-size codecs are permitted"
         )
     end
 
@@ -523,12 +532,16 @@ function zencode!(encoded::Vector{UInt8}, data::AbstractArray, c::ShardingCodec{
     end
 
     resize!(encoded, index_size + current_offset)
-    output = IOBuffer(encoded, write=true)
+    output = IOBuffer(encoded, write = true)
     if c.index_location == :start
         write(output, encoded_index)
-        for buf in chunk_buffers; write(output, buf); end
+        for buf in chunk_buffers
+            write(output, buf)
+        end
     else
-        for buf in chunk_buffers; write(output, buf); end
+        for buf in chunk_buffers
+            write(output, buf)
+        end
         write(output, encoded_index)
     end
 
@@ -541,8 +554,8 @@ end
 Decode sharded bytes into `data` (a full outer chunk / shard).
 `fill_value` is used for empty or missing inner chunks; falls back to `zero(T)` when `nothing`.
 """
-function zdecode!(data::AbstractArray, encoded::Vector{UInt8}, c::ShardingCodec{N}, fill_value=nothing) where N
-    T  = eltype(data)
+function zdecode!(data::AbstractArray, encoded::Vector{UInt8}, c::ShardingCodec{N}, fill_value = nothing) where {N}
+    T = eltype(data)
     fv = fill_value !== nothing ? fill_value : zero(T)
 
     if isempty(encoded)
@@ -550,14 +563,14 @@ function zdecode!(data::AbstractArray, encoded::Vector{UInt8}, c::ShardingCodec{
         return data
     end
 
-    shard_shape      = size(data)
+    shard_shape = size(data)
     chunks_per_shard = calculate_chunks_per_shard(shard_shape, c.chunk_shape)
-    index_size       = compute_encoded_index_size(chunks_per_shard, c)
+    index_size = compute_encoded_index_size(chunks_per_shard, c)
 
     if c.index_location == :start
         index_bytes = encoded[1:index_size]
     else
-        index_bytes = encoded[end-index_size+1:end]
+        index_bytes = encoded[(end - index_size + 1):end]
     end
     # Offsets stored in the index are absolute from the start of the shard:
     # - :end  — chunks occupy bytes [0, current_offset), index follows; offsets are 0-based from shard start.
@@ -568,8 +581,8 @@ function zdecode!(data::AbstractArray, encoded::Vector{UInt8}, c::ShardingCodec{
 
     for cart_idx in CartesianIndices(chunks_per_shard)
         chunk_coords = Tuple(cart_idx)
-        array_slice  = get_chunk_slice_in_shard(chunk_coords, c.chunk_shape, shard_shape)
-        chunk_slice  = get_chunk_slice(index, chunk_coords)
+        array_slice = get_chunk_slice_in_shard(chunk_coords, c.chunk_shape, shard_shape)
+        chunk_slice = get_chunk_slice(index, chunk_coords)
 
         if chunk_slice === nothing
             data[array_slice...] .= fv
@@ -577,7 +590,7 @@ function zdecode!(data::AbstractArray, encoded::Vector{UInt8}, c::ShardingCodec{
         end
 
         offset_start, offset_end = chunk_slice
-        encoded_chunk = encoded[chunk_data_offset + offset_start + 1 : chunk_data_offset + offset_end]
+        encoded_chunk = encoded[(chunk_data_offset + offset_start + 1):(chunk_data_offset + offset_end)]
 
         # Decode into a full inner chunk buffer, then copy (slicing if partial at shard edge)
         output_chunk = Array{T}(undef, c.chunk_shape)
@@ -620,7 +633,7 @@ register_codec("transpose", TransposeCodec) do config, ctx
 end
 
 function JSON.lower(c::TransposeCodec)
-    Dict("name" => "transpose", "configuration" => Dict("order" => collect(c.order .- 1)))
+    return Dict("name" => "transpose", "configuration" => Dict("order" => collect(c.order .- 1)))
 end
 
 # codec_encode / codec_decode methods for V3 codecs
@@ -633,7 +646,7 @@ function codec_encode(c::BytesCodec, data::AbstractArray)
     end
 end
 
-function codec_decode(c::BytesCodec, encoded::Vector{UInt8}, ::Type{T}, shape::NTuple{N,Int}; fill_value=nothing) where {T, N}
+function codec_decode(c::BytesCodec, encoded::Vector{UInt8}, ::Type{T}, shape::NTuple{N, Int}; fill_value = nothing) where {T, N}
     arr = collect(reinterpret(T, encoded))
     if _needs_bswap(c.endian)
         arr = bswap.(arr)
@@ -647,15 +660,15 @@ function codec_encode(c::ShardingCodec, data::AbstractArray)
     return encoded
 end
 
-function codec_decode(c::ShardingCodec, encoded::Vector{UInt8}, ::Type{T}, shape::NTuple{N,Int}; fill_value=nothing) where {T, N}
+function codec_decode(c::ShardingCodec, encoded::Vector{UInt8}, ::Type{T}, shape::NTuple{N, Int}; fill_value = nothing) where {T, N}
     output = Array{T, N}(undef, shape)
     zdecode!(output, encoded, c, fill_value)
     return output
 end
 
 """Return the shape of the output of `codec_encode(codec, data)` given the input shape."""
-encoded_shape(::V3Codec, sz::NTuple{N,Int}) where {N} = sz
-encoded_shape(c::TransposeCodec, sz::NTuple{N,Int}) where {N} = ntuple(i -> sz[c.order[i]], Val{N}())
+encoded_shape(::V3Codec, sz::NTuple{N, Int}) where {N} = sz
+encoded_shape(c::TransposeCodec, sz::NTuple{N, Int}) where {N} = ntuple(i -> sz[c.order[i]], Val{N}())
 
 function codec_encode(c::TransposeCodec, data::AbstractArray)
     return permutedims(data, c.order)
@@ -678,7 +691,7 @@ register_codec("crc32c", CRC32cV3Codec) do config, ctx
 end
 
 function JSON.lower(::CRC32cV3Codec)
-    Dict("name" => "crc32c")
+    return Dict("name" => "crc32c")
 end
 
 function codec_encode(c::CRC32cV3Codec, data::Vector{UInt8})
@@ -702,7 +715,7 @@ register_codec("vlen-utf8", VLenUTF8V3Codec) do config, ctx
     VLenUTF8V3Codec()
 end
 function JSON.lower(::VLenUTF8V3Codec)
-    Dict("name" => "vlen-utf8")
+    return Dict("name" => "vlen-utf8")
 end
 function codec_encode(::VLenUTF8V3Codec, data::AbstractArray{<:AbstractString})
     b = IOBuffer()
@@ -713,10 +726,10 @@ function codec_encode(::VLenUTF8V3Codec, data::AbstractArray{<:AbstractString})
         write(b, htol(UInt32(ncodeunits(utf8encoded))))
         write(b, utf8encoded)
     end
-    take!(b)
+    return take!(b)
 end
-function codec_decode(::VLenUTF8V3Codec, encoded::Vector{UInt8}, ::Type{T}, shape::NTuple{N,Int}; fill_value::T= Missing <: T ? missing : zero(T)) where {T <: Union{<:AbstractString, Missing}, N}
-    f = IOBuffer(encoded, read=true, write=false)
+function codec_decode(::VLenUTF8V3Codec, encoded::Vector{UInt8}, ::Type{T}, shape::NTuple{N, Int}; fill_value::T = Missing <: T ? missing : zero(T)) where {T <: Union{<:AbstractString, Missing}, N}
+    f = IOBuffer(encoded, read = true, write = false)
     nitems = ltoh(read(f, UInt32))
     expected = prod(shape)
     if nitems != expected
@@ -727,7 +740,7 @@ function codec_decode(::VLenUTF8V3Codec, encoded::Vector{UInt8}, ::Type{T}, shap
         clen = ltoh(read(f, UInt32))
         out[i] = String(read(f, clen))
     end
-    out
+    return out
 end
 
 @static if VERSION >= v"1.11"

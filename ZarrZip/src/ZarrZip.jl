@@ -23,18 +23,18 @@ end
 
 ZipStore(data::AbstractVector{UInt8}) = ZipStore(ZipArchives.ZipBufferReader(data))
 
-Base.show(io::IO,::ZipStore) = print(io,"Read Only Zip Storage")
+Base.show(io::IO, ::ZipStore) = print(io, "Read Only Zip Storage")
 
 function Base.getindex(d::ZipStore, k::AbstractString)::Union{Nothing, Vector{UInt8}}
     i = ZipArchives.zip_findlast_entry(d.r, k)
-    if isnothing(i)
+    return if isnothing(i)
         nothing
     else
         ZipArchives.zip_readentry(d.r, i)
     end
 end
 
-_make_prefix(p)::String =(isempty(p) || endswith(p,'/')) ? p : p*'/'
+_make_prefix(p)::String = (isempty(p) || endswith(p, '/')) ? p : p * '/'
 
 function ZarrCore.storagesize(d::ZipStore, p)::Int64
     prefix::String = _make_prefix(p)
@@ -43,12 +43,12 @@ function ZarrCore.storagesize(d::ZipStore, p)::Int64
         name = ZipArchives.zip_name(d.r, i)
         if startswith(name, prefix)
             filename = last(split(name, '/'))
-            if !in(filename,(".zattrs",".zarray",".zgroup"))
+            if !in(filename, (".zattrs", ".zarray", ".zgroup"))
                 s += ZipArchives.zip_uncompressed_size(d.r, i)
             end
         end
     end
-    s
+    return s
 end
 
 function ZarrCore.subdirs(d::ZipStore, p)::Vector{String}
@@ -57,13 +57,13 @@ function ZarrCore.subdirs(d::ZipStore, p)::Vector{String}
     for i in 1:ZipArchives.zip_nentries(d.r)
         name = ZipArchives.zip_name(d.r, i)
         if startswith(name, prefix) && !endswith(name, '/')
-            chopped_name = SubString(name, 1+ncodeunits(prefix))
+            chopped_name = SubString(name, 1 + ncodeunits(prefix))
             if '/' ∈ chopped_name
                 push!(o, first(split(chopped_name, '/')))
             end
         end
     end
-    collect(o)
+    return collect(o)
 end
 function ZarrCore.subkeys(d::ZipStore, p)::Vector{String}
     prefix::String = _make_prefix(p)
@@ -71,13 +71,13 @@ function ZarrCore.subkeys(d::ZipStore, p)::Vector{String}
     for i in 1:ZipArchives.zip_nentries(d.r)
         name = ZipArchives.zip_name(d.r, i)
         if startswith(name, prefix) && !endswith(name, '/')
-            chopped_name = SubString(name, 1+ncodeunits(prefix))
+            chopped_name = SubString(name, 1 + ncodeunits(prefix))
             if '/' ∉ chopped_name
                 push!(o, chopped_name)
             end
         end
     end
-    collect(o)
+    return collect(o)
 end
 
 # Write mutable stores to ZIP after updates are complete.
@@ -87,27 +87,28 @@ end
 
 Write a store, array, or group to a ZIP archive.
 """
-function writezip(io::IO, s::AbstractStore, p=""; kwargs...)
-    ZipArchives.ZipWriter(io; kwargs...) do w
+function writezip(io::IO, s::AbstractStore, p = ""; kwargs...)
+    return ZipArchives.ZipWriter(io; kwargs...) do w
         _writezip(w, s, String(p))
     end
 end
-writezip(io::IO, s::Union{ZArray,ZGroup}; kwargs...) = writezip(io, s.storage, s.path; kwargs...)
+writezip(io::IO, s::Union{ZArray, ZGroup}; kwargs...) = writezip(io, s.storage, s.path; kwargs...)
 function _writezip(w::ZipArchives.ZipWriter, s::AbstractStore, p::String)
     for subkey in subkeys(s, p)
-        fullname = _make_prefix(p)*subkey
+        fullname = _make_prefix(p) * subkey
         data = getindex(s, fullname)
         if !isnothing(data)
             ZipArchives.zip_writefile(w, fullname, data)
         end
     end
     for subdir in subdirs(s, p)
-        _writezip(w, s, _make_prefix(p)*subdir)
+        _writezip(w, s, _make_prefix(p) * subdir)
     end
+    return
 end
 
 function __init__()
-    ZarrCore.should_register_at_init() && register!()
+    return ZarrCore.should_register_at_init() && register!()
 end
 
 """

@@ -20,13 +20,13 @@ store = CachingStore(
 g = zopen(store)
 ```
 """
-struct CachingStore{R<:AbstractStore,C<:AbstractStore} <: AbstractStore
+struct CachingStore{R <: AbstractStore, C <: AbstractStore} <: AbstractStore
     remote::R
     cache::C
 end
 
 function CachingStore(url::AbstractString, cache_path::AbstractString; kw...)
-    CachingStore(first(storefromstring(url; kw...)), first(storefromstring(cache_path)))
+    return CachingStore(first(storefromstring(url; kw...)), first(storefromstring(cache_path)))
 end
 
 function Base.getindex(s::CachingStore, k::AbstractString)

@@ -1,4 +1,3 @@
-
 """
     FixedScaleOffsetFilter{T,TENC}(scale, offset)
 
@@ -17,7 +16,7 @@ end
 FixedScaleOffsetFilter{T}(scale::ScaleOffsetType, offset::ScaleOffsetType) where {T, ScaleOffsetType} = FixedScaleOffsetFilter{T, ScaleOffsetType}(scale, offset)
 FixedScaleOffsetFilter(scale::ScaleOffsetType, offset::ScaleOffsetType) where {ScaleOffsetType} = FixedScaleOffsetFilter{ScaleOffsetType, ScaleOffsetType}(scale, offset)
 
-function FixedScaleOffsetFilter(; scale::ScaleOffsetType, offset::ScaleOffsetType, T, Tenc = T) where ScaleOffsetType
+function FixedScaleOffsetFilter(; scale::ScaleOffsetType, offset::ScaleOffsetType, T, Tenc = T) where {ScaleOffsetType}
     return FixedScaleOffsetFilter{ScaleOffsetType, T, Tenc}(scale, offset)
 end
 
@@ -34,7 +33,7 @@ function zdecode(a::AbstractArray, c::FixedScaleOffsetFilter{ScaleOffsetType, T,
 end
 
 
-function getfilter(::Type{<: FixedScaleOffsetFilter}, d::Dict)
+function getfilter(::Type{<:FixedScaleOffsetFilter}, d::Dict)
     scale = d["scale"]
     offset = d["offset"]
     # Types must be converted from strings to the actual Julia types they represent.
