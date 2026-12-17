@@ -35,6 +35,12 @@ Format with Runic before committing. Its version is pinned to 1.13.x in both
 `tools/formatter/Project.toml` and `.github/workflows/Formatting.yml`; keep the
 two in sync.
 
+Add new `CHANGELOG.md` entries at the top of `## Unreleased` (newest first).
+Every entry must end with a link to its PR,
+`[#123](https://github.com/JuliaIO/Zarr.jl/pull/123)` (use `/pull/`, not
+`/issues/`), followed by any issues it fixes. PRs that need no entry get the
+`skip-changelog` label.
+
 The root workspace requires Julia 1.12+. Individual packages support Julia
 1.10+. On Julia 1.11+, each project's `[sources]` entries resolve local sibling
 dependencies. On Julia 1.10, develop them with explicit paths, for example
