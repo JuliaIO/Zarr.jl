@@ -4,19 +4,19 @@ This changelog covers every package in this repository. Version headings follow 
 
 ## Unreleased
 
-- Add `zaddattributes!` and `zdeleteattribute!` functions to allow persistent changes to the metadata
-- `consolidate_metadata(g)` of a Zarr v3 group now writes the consolidated metadata into the group's `zarr.json`. Previously it wrote a v2 `.zmetadata` file.
-- `consolidate_metadata(store, "", ZarrFormat(3))` now includes the children of the store root. Previously their paths started with `/`, so they were not found.
-- Opening a Zarr v3 group with `consolidated=true` now reads the attributes of the group, its subgroups and its arrays. Previously they were all empty. `zopen` of the store that `consolidate_metadata` returns no longer throws a `KeyError`.
-- Fixed opening groups with a `CachingStore`.
-- `HTTPStore` adds a `headers` keyword to add custom headers to requests.
-- `consolidate_metadata` no longer lists the folders of arrays, for Zarr v2 and v3. Its cost used to grow with the number of chunk files, since a `DirectoryStore` checks every entry it lists with `isdir`.
-- `zcreate` adds a `codecs` keyword (Zarr v3 only) to supply an explicit codec pipeline. `ShardingCodec` now validates in its constructor that its index codecs are fixed-size.
-- Add zparent function to access the parent of a given ZGroup or ZArray [#370](https://github.com/JuliaIO/Zarr.jl/issues/370)
-- Add == and hash overload for ZGroup which compares storage and path. 
-  This makes comparison feasible also for large datasets [#370](https://github.com/JuliaIO/Zarr.jl/issues/370)
-- The code is now formatted with [Runic](https://github.com/fredrikekre/Runic.jl), and a `Formatting` CI job checks every pull request. Run `julia tools/formatter/format.jl` to format your changes. This changes formatting only, not behaviour.
-- `zcreate` converts `fill_value` to the element type again, as in v0.9, so `zcreate(Float32, 10; fill_value=1.0)` works. A value that an integer element type cannot hold exactly, such as `fill_value=1.5` for an `Int` array, throws an `InexactError`. Fixes [#292](https://github.com/JuliaIO/Zarr.jl/issues/292)
+- The code is now formatted with [Runic](https://github.com/fredrikekre/Runic.jl), and a `Formatting` CI job checks every pull request. Run `julia tools/formatter/format.jl` to format your changes. This changes formatting only, not behaviour. [#384](https://github.com/JuliaIO/Zarr.jl/pull/384)
+- Opening a Zarr v3 group with `consolidated=true` now reads the attributes of the group, its subgroups and its arrays. Previously they were all empty. `zopen` of the store that `consolidate_metadata` returns no longer throws a `KeyError`. [#382](https://github.com/JuliaIO/Zarr.jl/pull/382)
+- Add `zaddattributes!` and `zdeleteattribute!` functions to allow persistent changes to the metadata. [#376](https://github.com/JuliaIO/Zarr.jl/pull/376)
+- Add zparent function to access the parent of a given ZGroup or ZArray [#370](https://github.com/JuliaIO/Zarr.jl/pull/370)
+- Add == and hash overload for ZGroup which compares storage and path.
+  This makes comparison feasible also for large datasets. [#370](https://github.com/JuliaIO/Zarr.jl/pull/370)
+- `consolidate_metadata` no longer lists the folders of arrays, for Zarr v2 and v3. Its cost used to grow with the number of chunk files, since a `DirectoryStore` checks every entry it lists with `isdir`. [#379](https://github.com/JuliaIO/Zarr.jl/pull/379)
+- `zcreate` converts `fill_value` to the element type again, as in v0.9, so `zcreate(Float32, 10; fill_value=1.0)` works. A value that an integer element type cannot hold exactly, such as `fill_value=1.5` for an `Int` array, throws an `InexactError`. [#371](https://github.com/JuliaIO/Zarr.jl/pull/371), fixes [#292](https://github.com/JuliaIO/Zarr.jl/issues/292)
+- `zcreate` adds a `codecs` keyword (Zarr v3 only) to supply an explicit codec pipeline. `ShardingCodec` now validates in its constructor that its index codecs are fixed-size. [#348](https://github.com/JuliaIO/Zarr.jl/pull/348)
+- Fixed opening groups with a `CachingStore`. [#366](https://github.com/JuliaIO/Zarr.jl/pull/366)
+- `HTTPStore` adds a `headers` keyword to add custom headers to requests. [#365](https://github.com/JuliaIO/Zarr.jl/pull/365)
+- `consolidate_metadata(g)` of a Zarr v3 group now writes the consolidated metadata into the group's `zarr.json`. Previously it wrote a v2 `.zmetadata` file. [#364](https://github.com/JuliaIO/Zarr.jl/pull/364)
+- `consolidate_metadata(store, "", ZarrFormat(3))` now includes the children of the store root. Previously their paths started with `/`, so they were not found. [#364](https://github.com/JuliaIO/Zarr.jl/pull/364)
 
 ## v0.11.2 - 2026-10-16
 
@@ -53,7 +53,7 @@ Zarr.jl is now split into several smaller packages. `using Zarr` still loads all
 - Support reading and writing variable-length strings [#311](https://github.com/JuliaIO/Zarr.jl/pull/311)
 - Add more informative show method for S3Store [#320](https://github.com/JuliaIO/Zarr.jl/pull/320/)
 - Fix complex fill values in python interop tests [#316](https://github.com/JuliaIO/Zarr.jl/pull/316)
-- Remove lru keyword from zopen, should use DiskArrays.cache instead
+- Remove lru keyword from zopen, should use DiskArrays.cache instead [#321](https://github.com/JuliaIO/Zarr.jl/pull/321)
 
 ## v0.10.1 - 2026-07-07
 

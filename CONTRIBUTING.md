@@ -70,6 +70,16 @@ GitHub's blame view skips it automatically. To skip it in local `git blame`, run
 git config blame.ignoreRevsFile .git-blame-ignore-revs
 ```
 
+### Changelog
+
+Every pull request that changes behaviour adds an entry at the top of
+`## Unreleased` in `CHANGELOG.md`, so the newest merged changes come first. The
+`Enforce changelog` CI job checks that the file changed. Every entry must end
+with a link to its pull request, for example
+`[#123](https://github.com/JuliaIO/Zarr.jl/pull/123)`, followed by any issues it
+fixes. Open the pull request first so you know its number. Pull requests that
+need no entry, such as CI or documentation fixes, get the `skip-changelog` label.
+
 * Try out `Zarr.jl` using the examples in our documentation, or create your own. If you hit any problems or have questions, please open an issue!
 * Write an example or tutorial showing how to use `Zarr.jl` for something interesting.
 * Suggest improvements to documentation or comments.
