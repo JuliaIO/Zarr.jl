@@ -1,5 +1,6 @@
 module ZarrConventions
-using ..ZarrCore: ZGroup, ZArray, writeattrs, zarr_format,zparent
+using ..ZarrCore: ZGroup, ZArray 
+using ..ZarrCore: writeattrs, zaddattributes!, zarr_format,zparent
 """
     checkconvention(attrs, target)
 Check whether the zarr convention `target` is defined in the "zarr_conventions" entry of `attrs`.
@@ -19,10 +20,7 @@ checkconvention(zgroup::ZGroup, target) = checkconvention(zgroup, target, target
 checkconvention(zarray::ZArray, target) = checkconvention(zarray, target, target.arrayinheritance)
 
 function checkconvention(zobject::Union{ZGroup, ZArray}, target, inheritance)
-    @show inheritance
-    @show (zobject.attrs)
     checkconvention(zobject.attrs, target.conv) && return true
-    @show zparent(zobject)
     if inheritance && !isnothing(zparent(zobject))
         checkconvention(zparent(zobject), target)
     else
@@ -30,7 +28,6 @@ function checkconvention(zobject::Union{ZGroup, ZArray}, target, inheritance)
     end
 end
 function setconvention(zobject::Union{ZGroup, ZArray}, target)
-    @show zobject
     checkconvention(zobject, target) && return
     zarrconvs = if haskey(zobject.attrs, "zarr_conventions")
         convs = zobject.attrs["zarr_conventions"]
@@ -38,7 +35,7 @@ function setconvention(zobject::Union{ZGroup, ZArray}, target)
     else
         [target.conv]
     end
-    zaddattributes!(zobject, Dict("zarr_conventions")=>zarrconvs, replace=true)
+    zaddattributes!(zobject, Dict("zarr_conventions"=>zarrconvs), replace=true)
 end
 
 module ZarrSpatialConvention 
@@ -78,7 +75,7 @@ module ZarrSpatialConvention
     end
 
     function getspatialattrs(zobject)
-        checkconvention(zobject.attrs, spatialconvention) || return nothing
+        checkconvention(zobject, spatialconvention) || return nothing
         arrattrs = filter(x-> startswith(first(x),"spatial:"), zobject.attrs)
         attrkeys = keys(arrattrs)
         groupattrs = if !isempty(zobject.path)
@@ -144,10 +141,10 @@ const projkeys = [
     "proj:wkt2",
     "proj:projjson"
 ]
-getprojinfo(zgroup::ZGroup) = checkconvention(zgroup.attrs, projconvention) ? filter(x-> startswith(first(x),"proj:"), zgroup.attrs) : nothing
+getprojinfo(zgroup::ZGroup) = checkconvention(zgroup, projconvention) ? filter(x-> startswith(first(x),"proj:"), zgroup.attrs) : nothing
 
 function getprojinfo(zarray::ZArray)
-    projattrs = if checkconvention(zarray.attrs, projconvention)
+    projattrs = if checkconvention(zarray, projconvention)
         filter(x-> startswith(first(x),"proj:"), zarray.attrs)
     else
         Dict{String, String}()
@@ -156,7 +153,7 @@ function getprojinfo(zarray::ZArray)
     if !isnothing(zp)
     groupattrs = getprojinfo(zparent(zarray))
         for key in projkeys
-            if !in(key, keys(attrs))
+            if !in(key, keys(projattrs))
                 projattrs[key] = get(groupattrs, key, nothing)
             end
         end
