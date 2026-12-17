@@ -26,6 +26,7 @@ include("ZArray.jl")
 include("pipeline.jl")
 include("ZGroup.jl")
 include("caching.jl")
+include("ZarrConventions.jl")
 
 import .Codecs: Codec
 import .Codecs.V3Codecs: V3Codec, BytesCodec, CRC32cCodec,

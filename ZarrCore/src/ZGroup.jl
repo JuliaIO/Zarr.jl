@@ -203,6 +203,20 @@ end
 
 zarr_format(zgroup::ZGroup) = zgroup.zarr_format
 
+function zparent(zobject)
+    isempty(zobject.path) && return nothing
+    newpath = splitpath(zobject.path)[begin:(end-1)]
+    mode = zobject.writeable ? "w" : "r"
+    if isempty(newpath)
+        zopen_noerr(zobject.storage, mode, zarr_format(zobject))
+    else
+        zopen(zobject.storage, mode, path=joinpath(newpath))
+    end
+end
+
+Base.:(==)(g1::ZGroup, g2::ZGroup) = isequal(g1.storage, g2.storage) && isequal(g1.path, g2.path)
+Base.hash(zg::ZGroup, h::UInt) = hash(zg.storage, hash(zg.path,h))
+
 """
   zaddattributes!(zobject::Union{ZArray, ZGroup}, newattributes; replace=false, indent_json=false)
 Add the attributes in `newattributes` to the attributes of the `zobject` persistently 
@@ -233,16 +247,3 @@ function zdeleteattribute!(zobject::Union{ZArray, ZGroup}, keytodelete;indent_js
   delete!(zobject.attrs, keytodelete)
   writeattrs(zarr_format(zobject), zobject.storage, zobject.path, zobject.attrs; indent_json)
 end
-function zparent(zobject)
-    isempty(zobject.path) && return nothing
-    newpath = splitpath(zobject.path)[begin:(end-1)]
-    mode = zobject.writeable ? "w" : "r"
-    if isempty(newpath)
-        zopen_noerr(zobject.storage, mode, zobject.zarr_format)
-    else
-        zopen(zobject.storage, mode, path=joinpath(newpath))
-    end
-end
-
-Base.:(==)(g1::ZGroup, g2::ZGroup) = isequal(g1.storage, g2.storage) && isequal(g1.path, g2.path)
-Base.hash(zg::ZGroup, h::UInt) = hash(zg.storage, hash(zg.path,h))

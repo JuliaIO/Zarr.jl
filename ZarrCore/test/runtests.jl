@@ -74,3 +74,21 @@ using Test
     @test !haskey(gopendel["a1"].attrs, "arratt")
 
 end
+
+@testset "Check Conventions" begin
+    using ZarrCore.ZarrConventions
+    projconv = ZarrConventions.ZarrProjConvention.projconvention
+    attrs = Dict()
+    @test ZarrConventions.checkconvention(attrs, projconv) == false
+    ZarrConventions.setconvention(attrs, projconv)
+    @test ZarrConventions.checkconvention(attrs, projconv)
+    attrs2 = deepcopy(attrs)
+    ZarrConventions.setconvention(attrs, projconv)
+    @test attrs == attrs2
+    spatialconv = ZarrConventions.ZarrSpatialConventions.spatialconvention
+    @test ZarrConventions.checkconvention(attrs, spatialconv) == false
+    ZarrConventions.setconvention(attrs, spatialconv)
+    @test ZarrConventions.checkconvention(attrs, spatialconv)
+end
+
+include("zarrconventions.jl")
