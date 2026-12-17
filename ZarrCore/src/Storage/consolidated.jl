@@ -63,10 +63,11 @@ function getattrs(::ZarrFormat{2}, d::ConsolidatedStore, p)
 end
 
 function getattrs(::ZarrFormat{3}, d::ConsolidatedStore, p)
-  json_key = _unconcpath(d, p, "zarr.json")
-  node_meta = get(d.cons, json_key, nothing)
+  key = _unconcpath(d, p)
+  isempty(key) && return getattrs(ZarrFormat(3), d.parent, p)
+  node_meta = get(d.cons["metadata"], key, nothing)
   isnothing(node_meta) && return Dict{String,Any}()
-  return get(node_meta, "attributes", Dict{String,Any}())
+  return _to_dict(get(node_meta, "attributes", Dict{String,Any}()))
 end
 function _unconcpath(d, p)
   startswith(p, d.path) || error("Requested key is not in consolidated path")
@@ -84,7 +85,7 @@ function is_zarray(::ZarrFormat{3}, d::ConsolidatedStore, p)
   end
 end
 function is_zgroup(::ZarrFormat{3}, d::ConsolidatedStore, p)
-  key = _unconcpath(d, p, "zarr.json")
+  key = _unconcpath(d, p)
   if haskey(d.cons["metadata"], key)
     return get(d.cons["metadata"][key], "node_type", "") == "group"
   else
@@ -208,7 +209,7 @@ function consolidate_metadata(s::AbstractStore, p, ::ZarrFormat{3})
   buf = IOBuffer()
   JSON.print(buf, root, 4)
   s[p, "zarr.json"] = take!(buf)
-  ConsolidatedStore(s, p, sorted_d)
+  ConsolidatedStore(s, p, root["consolidated_metadata"])
 end
 
 consolidate_metadata(s) = consolidate_metadata(zopen(s, "w"))

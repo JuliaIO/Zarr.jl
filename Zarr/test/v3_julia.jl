@@ -341,4 +341,16 @@ create_and_fill(store, "consolidated/nested/1d.i2", Int16[10, 20, 30, 40];
 # Consolidate metadata for the consolidated group only
 Zarr.consolidate_metadata(store, "consolidated", ZarrCore.ZarrFormat(3))
 
+# Consolidated group with attributes on the group, a subgroup and an array
+attrs_group = zgroup(g, "consolidated.attrs", attrs=Dict("answer" => 42))
+attrs_nested = zgroup(attrs_group, "nested", attrs=Dict("description" => "A nested group"))
+# consolidated.attrs/nested/1d.i2
+attrs_array = zcreate(Int16, attrs_nested, "1d.i2", 4;
+    chunks=(4,),
+    compressor=Zarr.NoCompressor(),
+    attrs=Dict("scale" => 0.5, "range" => [10, 40], "source" => Dict("id" => 7)),
+)
+attrs_array[:] = Int16[10, 20, 30, 40]
+Zarr.consolidate_metadata(store, "consolidated.attrs", ZarrCore.ZarrFormat(3))
+
 @info "Zarr v3 fixtures generated at: $path_v3"

@@ -57,6 +57,27 @@ path_v3_julia = joinpath(@__DIR__, "v3_julia", "data.zarr")
     end
   end
 
+  @testset "round-trip Julia vs Python attributes of a consolidated group" begin
+    path_py = joinpath(path_v3_python, "consolidated.attrs")
+    path_jl = joinpath(path_v3_julia, "consolidated.attrs")
+
+    # attributes of the group, the subgroup and the array
+    function attrs_read_by_python(path)
+      g = pyzarr.open_consolidated(pystorage.LocalStore(path))
+      nodes = pylist([g, g["nested"], g["nested/1d.i2"]])
+      JSON.parse(pyconvert(String, pyjson.dumps(pylist([n.attrs.asdict() for n in nodes]))))
+    end
+    function attrs_read_by_julia(path)
+      g = zopen(path, consolidated=true)
+      [g.attrs, g["nested"].attrs, g["nested"]["1d.i2"].attrs]
+    end
+
+    py_from_py = attrs_read_by_python(path_py)
+    @test attrs_read_by_julia(path_py) == py_from_py
+    @test attrs_read_by_python(path_jl) == py_from_py
+    @test attrs_read_by_julia(path_jl) == py_from_py
+  end
+
   @testset "consolidate_metadata_v3 array branch" begin
     # exercises the storage_transformers injection for arrays
     path_jl = joinpath(path_v3_julia, "consolidated")
@@ -237,30 +258,43 @@ path_v3_julia = joinpath(@__DIR__, "v3_julia", "data.zarr")
   @testset "v3 getattrs" begin
     # canonical: attributes under "attributes" subkey
     cons = Dict{String,Any}(
-      "zarr.json" => Dict{String,Any}(
+      "metadata" => Dict{String,Any}("sub" => Dict{String,Any}(
         "node_type" => "group", "zarr_format" => 3,
         "attributes" => Dict{String,Any}("foo" => "bar")
-      )
+      ))
     )
     cs = Zarr.ConsolidatedStore(Zarr.DictStore(), "", cons)
-    @test ZarrCore.getattrs(ZarrCore.ZarrFormat(3), cs, "") == Dict("foo" => "bar")
+    @test ZarrCore.getattrs(ZarrCore.ZarrFormat(3), cs, "sub") == Dict("foo" => "bar")
 
     # zarr.json present but no "attributes"
     cs2 = Zarr.ConsolidatedStore(Zarr.DictStore(), "",
-      Dict{String,Any}("zarr.json" => Dict{String,Any}("node_type" => "group")))
-    @test ZarrCore.getattrs(ZarrCore.ZarrFormat(3), cs2, "") == Dict{String,Any}()
+      Dict{String,Any}("metadata" => Dict{String,Any}("sub" => Dict{String,Any}("node_type" => "group"))))
+    @test ZarrCore.getattrs(ZarrCore.ZarrFormat(3), cs2, "sub") == Dict{String,Any}()
 
     # zarr.json key absent entirely
-    cs3 = Zarr.ConsolidatedStore(Zarr.DictStore(), "", Dict{String,Any}())
-    @test ZarrCore.getattrs(ZarrCore.ZarrFormat(3), cs3, "") == Dict{String,Any}()
+    cs3 = Zarr.ConsolidatedStore(Zarr.DictStore(), "", Dict{String,Any}("metadata" => Dict{String,Any}()))
+    @test ZarrCore.getattrs(ZarrCore.ZarrFormat(3), cs3, "sub") == Dict{String,Any}()
+  end
+
+  @testset "v3 attributes through a consolidated open" begin
+    s = Zarr.DictStore()
+    g = zgroup(s, "", ZarrCore.ZarrFormat(3), attrs=Dict("root" => 1))
+    zgroup(g, "sub", attrs=Dict("subatt" => 2))
+    zcreate(Int16, g, "arr", 4, chunks=(2,), attrs=Dict("arratt" => 3), compressor=Zarr.NoCompressor())
+    cs = Zarr.consolidate_metadata(g)
+    for g2 in (zopen(cs), zopen(s, consolidated=true))
+      @test g2.attrs == Dict("root" => 1)
+      @test g2.groups["sub"].attrs == Dict("subatt" => 2)
+      @test g2["arr"].attrs == Dict("arratt" => 3)
+    end
   end
 
   @testset "v3 is_zarray / is_zgroup on ConsolidatedStore (unit)" begin
     # cons is the consolidated_metadata dict: has "metadata" subkey
     # is_zarray: looks up _unconcpath(d, p) directly in cons["metadata"]
-    # is_zgroup: looks up _unconcpath(d, p, "zarr.json") in cons["metadata"]
+    # is_zgroup: looks up _unconcpath(d, p) directly in cons["metadata"]
     meta = Dict{String,Any}(
-      "group1/zarr.json" => Dict{String,Any}("node_type" => "group", "zarr_format" => 3),
+      "group1"           => Dict{String,Any}("node_type" => "group", "zarr_format" => 3),
       "group1/arr"       => Dict{String,Any}("node_type" => "array", "zarr_format" => 3),
     )
     cons = Dict{String,Any}(
@@ -274,11 +308,11 @@ path_v3_julia = joinpath(@__DIR__, "v3_julia", "data.zarr")
     V3 = ZarrCore.ZarrFormat(3)
     # is_zarray: key = "group1/arr" (no suffix)
     @test  ZarrCore.is_zarray(V3, cs, "group1/arr")
-    @test !ZarrCore.is_zarray(V3, cs, "group1")        # no bare "group1" key
+    @test !ZarrCore.is_zarray(V3, cs, "group1")        # "group1" is a group
     @test !ZarrCore.is_zarray(V3, cs, "nonexistent")
-    # is_zgroup: key = "group1/zarr.json" (_unconcpath + "zarr.json")
+    # is_zgroup: key = "group1" (no suffix)
     @test  ZarrCore.is_zgroup(V3, cs, "group1")
-    @test !ZarrCore.is_zgroup(V3, cs, "group1/arr")    # "group1/arr/zarr.json" not in metadata
+    @test !ZarrCore.is_zgroup(V3, cs, "group1/arr")    # "group1/arr" is an array
     @test !ZarrCore.is_zgroup(V3, cs, "nonexistent")
   end
 
@@ -337,9 +371,9 @@ path_v3_julia = joinpath(@__DIR__, "v3_julia", "data.zarr")
       sub = zgroup(g, "sub", attrs=Dict("subatt" => 1))
       zcreate(Int16, sub, "arr", 4, chunks=(2,), compressor=Zarr.NoCompressor())
       cs = Zarr.consolidate_metadata(s, "", ZarrCore.ZarrFormat(3))
-      @test collect(keys(cs.cons)) == ["sub", "sub/arr"]
-      @test cs.cons["sub"]["attributes"] == Dict("subatt" => 1)
-      @test cs.cons["sub/arr"]["node_type"] == "array"
+      @test collect(keys(cs.cons["metadata"])) == ["sub", "sub/arr"]
+      @test cs.cons["metadata"]["sub"]["attributes"] == Dict("subatt" => 1)
+      @test cs.cons["metadata"]["sub/arr"]["node_type"] == "array"
     end
   end
 
@@ -358,7 +392,7 @@ path_v3_julia = joinpath(@__DIR__, "v3_julia", "data.zarr")
       zcreate(Int16, g, "arr", 4, chunks=(2,), compressor=Zarr.NoCompressor())
       s["arr/decoy/zarr.json"] = Vector{UInt8}("{\"zarr_format\": 3, \"node_type\": \"group\"}")
       cs = Zarr.consolidate_metadata(s, "", ZarrCore.ZarrFormat(3))
-      @test collect(keys(cs.cons)) == ["arr"]
+      @test collect(keys(cs.cons["metadata"])) == ["arr"]
     end
   end
 
