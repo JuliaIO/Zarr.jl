@@ -27,6 +27,12 @@ function checkconvention(zobject::Union{ZGroup, ZArray}, target, inheritance)
         false
     end
 end
+
+"""
+    setconvention(zobject, target)
+Append the info for the zarr convention `target` to the attributes of the `zobject` in  the "zarr_conventions" key.
+This will keep all other conventions defined on `zobject` intact.
+"""
 function setconvention(zobject::Union{ZGroup, ZArray}, target)
     checkconvention(zobject, target) && return
     zarrconvs = if haskey(zobject.attrs, "zarr_conventions")
