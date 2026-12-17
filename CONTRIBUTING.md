@@ -63,6 +63,13 @@ julia tools/formatter/format.jl
 The Runic version is pinned in `tools/formatter/Project.toml` and in
 `.github/workflows/Formatting.yml`. Update both together.
 
+The commit that first applied Runic is listed in `.git-blame-ignore-revs`.
+GitHub's blame view skips it automatically. To skip it in local `git blame`, run once:
+
+```bash
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
 * Try out `Zarr.jl` using the examples in our documentation, or create your own. If you hit any problems or have questions, please open an issue!
 * Write an example or tutorial showing how to use `Zarr.jl` for something interesting.
 * Suggest improvements to documentation or comments.
