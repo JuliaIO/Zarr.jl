@@ -110,4 +110,3 @@ end
     @test checkconvention(g, projconvention)
     @test checkconvention(a, projconvention)
 end
-end

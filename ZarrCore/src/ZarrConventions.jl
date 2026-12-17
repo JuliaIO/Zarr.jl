@@ -32,13 +32,13 @@ end
 function setconvention(zobject::Union{ZGroup, ZArray}, target)
     @show zobject
     checkconvention(zobject, target) && return
-    attrs = deepcopy(zobject.attrs)
-    if haskey(attrs, "zarr_conventions")
-        push!(attrs["zarr_conventions"], target.conv)
+    zarrconvs = if haskey(zobject.attrs, "zarr_conventions")
+        convs = zobject.attrs["zarr_conventions"]
+        push!(convs, target.conv)
     else
-        attrs["zarr_conventions"] = [target.conv]
+        [target.conv]
     end
-  writeattrs(zarr_format(zobject), zobject.storage, zobject.path, attrs)
+    zaddattributes!(zobject, Dict("zarr_conventions")=>zarrconvs, replace=true)
 end
 
 module ZarrSpatialConvention 
