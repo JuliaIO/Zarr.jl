@@ -141,6 +141,12 @@ const projkeys = [
     "proj:wkt2",
     "proj:projjson"
 ]
+"""
+    getprojinfo(zobject)
+Get the projection related information for the zobject. 
+This follows the inheritance rules of the proj zarr convention.
+This returns a dictionary with the proj: keys found in the attributes of the zobject or the overlaying group for arrays.
+"""
 getprojinfo(zgroup::ZGroup) = checkconvention(zgroup, projconvention) ? filter(x-> startswith(first(x),"proj:"), zgroup.attrs) : nothing
 
 function getprojinfo(zarray::ZArray)
@@ -149,6 +155,7 @@ function getprojinfo(zarray::ZArray)
     else
         Dict{String, String}()
     end
+    isempty(projattrs) || return projattrs
     zp = zparent(zarray)
     if !isnothing(zp)
     groupattrs = getprojinfo(zparent(zarray))
