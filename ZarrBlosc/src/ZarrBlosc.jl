@@ -33,19 +33,19 @@ Returns a `BloscCompressor` struct that can serve as a Zarr array compressor. Ke
 * `shuffle=1` Either NOSHUFFLE (0), SHUFFLE (1), BITSHUFFLE (2) or AUTOSHUFFLE (-1).
     If AUTOSHUFFLE, bit-shuffle will be used for buffers with itemsize 1, and byte-shuffle will be used otherwise. The default is SHUFFLE.
 """
-BloscCompressor(;blocksize=0, clevel=5, cname="lz4", shuffle=1) =
+BloscCompressor(; blocksize = 0, clevel = 5, cname = "lz4", shuffle = 1) =
     BloscCompressor(blocksize, clevel, cname, shuffle)
 
 ZarrCore.default_compressor() = BloscCompressor()
 
 function ZarrCore.getCompressor(::Type{BloscCompressor}, d::Dict)
-    BloscCompressor(d["blocksize"], d["clevel"], d["cname"], d["shuffle"])
+    return BloscCompressor(d["blocksize"], d["clevel"], d["cname"], d["shuffle"])
 end
 
 ZarrCore.zuncompress(a, ::BloscCompressor, T) = Blosc.decompress(Base.nonmissingtype(T), a)
 
 function ZarrCore.zuncompress!(data::DenseArray, compressed, ::BloscCompressor)
-    Blosc.decompress!(vec(data),compressed)
+    return Blosc.decompress!(vec(data), compressed)
 end
 
 
@@ -63,14 +63,16 @@ function ZarrCore.zcompress(a, c::BloscCompressor)
         throw(ArgumentError("invalid shuffle argument; expected -1, 0, 1 or 2, found $shuffle"))
     end
     Blosc.set_compressor(c.cname)
-    Blosc.compress(a; level=c.clevel, shuffle=shuffle)
+    return Blosc.compress(a; level = c.clevel, shuffle = shuffle)
 end
 
-JSON.lower(c::BloscCompressor) = Dict("id"=>"blosc", "cname"=>c.cname,
-    "clevel"=>c.clevel, "shuffle"=>c.shuffle, "blocksize"=>c.blocksize)
+JSON.lower(c::BloscCompressor) = Dict(
+    "id" => "blosc", "cname" => c.cname,
+    "clevel" => c.clevel, "shuffle" => c.shuffle, "blocksize" => c.blocksize
+)
 
 function ZarrCore.v2_to_v3_codecs(c::BloscCompressor, typesize::Int)
-    (BloscV3Codec(c.cname, c.clevel, c.shuffle, c.blocksize, typesize),)
+    return (BloscV3Codec(c.cname, c.clevel, c.shuffle, c.blocksize, typesize),)
 end
 
 # ## Zarr v3: `BloscV3Codec`
@@ -94,31 +96,33 @@ V3Codecs.name(::BloscV3Codec) = "blosc"
 
 function JSON.lower(c::BloscV3Codec)
     shuffle_str = c.shuffle == 0 ? "noshuffle" :
-                  c.shuffle == 1 ? "shuffle" :
-                  c.shuffle == 2 ? "bitshuffle" :
-                  throw(ArgumentError("Unknown shuffle integer: $(c.shuffle)"))
-    Dict("name" => "blosc", "configuration" => Dict(
-        "cname"     => c.cname,
-        "clevel"    => c.clevel,
-        "shuffle"   => shuffle_str,
-        "blocksize" => c.blocksize,
-        "typesize"  => c.typesize
-    ))
+        c.shuffle == 1 ? "shuffle" :
+        c.shuffle == 2 ? "bitshuffle" :
+        throw(ArgumentError("Unknown shuffle integer: $(c.shuffle)"))
+    return Dict(
+        "name" => "blosc", "configuration" => Dict(
+            "cname" => c.cname,
+            "clevel" => c.clevel,
+            "shuffle" => shuffle_str,
+            "blocksize" => c.blocksize,
+            "typesize" => c.typesize
+        )
+    )
 end
 
 function V3Codecs.codec_encode(c::BloscV3Codec, data::Vector{UInt8})
-    comp = BloscCompressor(blocksize=c.blocksize, clevel=c.clevel, cname=c.cname, shuffle=c.shuffle)
+    comp = BloscCompressor(blocksize = c.blocksize, clevel = c.clevel, cname = c.cname, shuffle = c.shuffle)
     return ZarrCore.zcompress(data, comp)
 end
 
 function V3Codecs.codec_decode(c::BloscV3Codec, encoded::Vector{UInt8})
-    comp = BloscCompressor(blocksize=c.blocksize, clevel=c.clevel, cname=c.cname, shuffle=c.shuffle)
+    comp = BloscCompressor(blocksize = c.blocksize, clevel = c.clevel, cname = c.cname, shuffle = c.shuffle)
     return collect(ZarrCore.zuncompress(encoded, comp, UInt8))
 end
 
 # Cross-package registrations must run after precompilation.
 function __init__()
-    ZarrCore.should_register_at_init() && register!()
+    return ZarrCore.should_register_at_init() && register!()
 end
 
 """
@@ -134,15 +138,15 @@ restores or overwrites ZarrBlosc's own registry entries.
 """
 function register!()
     ZarrCore.compressortypes["blosc"] = BloscCompressor
-    V3Codecs.register_codec("blosc", BloscV3Codec) do config, ctx
+    return V3Codecs.register_codec("blosc", BloscV3Codec) do config, ctx
         cname = get(config, "cname", "lz4")
         clevel = get(config, "clevel", 5)
         shuffle_val = get(config, "shuffle", "noshuffle")
         shuffle_int = shuffle_val isa Integer ? shuffle_val :
-                      shuffle_val == "noshuffle"  ? 0 :
-                      shuffle_val == "shuffle"     ? 1 :
-                      shuffle_val == "bitshuffle"  ? 2 :
-                      throw(ArgumentError("Unknown shuffle: \"$shuffle_val\"."))
+            shuffle_val == "noshuffle" ? 0 :
+            shuffle_val == "shuffle" ? 1 :
+            shuffle_val == "bitshuffle" ? 2 :
+            throw(ArgumentError("Unknown shuffle: \"$shuffle_val\"."))
         blocksize = get(config, "blocksize", 0)
         typesize_default = isnothing(ctx) ? 4 : ctx.elsize
         typesize = get(config, "typesize", typesize_default)

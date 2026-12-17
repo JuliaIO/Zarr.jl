@@ -8,7 +8,7 @@ import Zarr: ZarrCore
 @testset "Fletcher32Filter" begin
     # These tests are copied exactly from the [`numcodecs`](https://github.com/zarr-developers/numcodecs/) Python package,
     # specifically [this file](https://github.com/zarr-developers/numcodecs/blob/main/numcodecs/tests/test_fletcher32.py).
-    
+
     bit_data = vcat(
         b"w\x07\x00\x00\x00\x00\x00\x00\x85\xf6\xff\xff\xff\xff\xff\xff",
         b"i\x07\x00\x00\x00\x00\x00\x00\x94\xf6\xff\xff\xff\xff\xff\xff",
@@ -54,7 +54,7 @@ end
             encoded = Zarr.zencode(array, codec)
             decoded = Zarr.zdecode(encoded, codec)
             decimal = round(log10(codec.scale))
-            @test decoded ≈ array rtol=1.5*10^(-decimal)
+            @test decoded ≈ array rtol = 1.5 * 10^(-decimal)
         end
     end
 end
@@ -64,9 +64,9 @@ end
 
     codecs = [
         ShuffleFilter(),
-        ShuffleFilter(elementsize=0),
-        ShuffleFilter(elementsize=4),
-        ShuffleFilter(elementsize=8),
+        ShuffleFilter(elementsize = 0),
+        ShuffleFilter(elementsize = 4),
+        ShuffleFilter(elementsize = 8),
     ]
 
     arrays = [
@@ -75,14 +75,14 @@ end
         reshape(randn(1000) .* 1 .+ 1000, (100, 10)),                                   # equivalent to np.random.normal(loc=1000, scale=1, size=(100, 10))
         reshape(rand(Bool, 1000), (10, 100)),                                           # equivalent to np.random.randint(0, 2, size=1000, dtype=bool).reshape(100, 10, order='F')
         reshape(rand(ZarrCore.MaxLengthString{3, UInt8}["a", "bb", "ccc"], 1000), (10, 10, 10)), # equivalent to np.random.choice([b'a', b'bb', b'ccc'], size=1000).reshape(10, 10, 10)
-        reinterpret(DateTime64{Dates.Nanosecond}, rand(UInt64(0):UInt64(2^60)-1, 1000)), # equivalent to np.random.randint(0, 2**60, size=1000, dtype='u8').view('M8[ns]')
-        Nanosecond.(rand(UInt64(0):UInt64(2^60-1), 1000)),                              # equivalent to np.random.randint(0, 2**60, size=1000, dtype='u8').view('m8[ns]')
-        reinterpret(DateTime64{Dates.Minute}, rand(UInt64(0):UInt64(2^25-1), 1000)),    # equivalent to np.random.randint(0, 2**25, size=1000, dtype='u8').view('M8[m]')
-        Minute.(rand(UInt64(0):UInt64(2^25-1), 1000)),                                  # equivalent to np.random.randint(0, 2**25, size=1000, dtype='u8').view('m8[m]')
-        reinterpret(DateTime64{Dates.Nanosecond}, rand(Int64(-(2^63)):Int64(-(2^63)+20), 1000)),    # equivalent to np.random.randint(-(2**63), -(2**63) + 20, size=1000, dtype='i8').view('M8[ns]')
-        Nanosecond.(rand(Int64(-(2^63)):Int64(-(2^63)+20), 1000)),                      # equivalent to np.random.randint(-(2**63), -(2**63) + 20, size=1000, dtype='i8').view('m8[ns]')
-        reinterpret(DateTime64{Dates.Minute}, rand(Int64(-(2^63)):Int64(-(2^63)+20), 1000)),    # equivalent to np.random.randint(-(2**63), -(2**63) + 20, size=1000, dtype='i8').view('M8[m]')
-        Minute.(rand(Int64(-(2^63)):Int64(-(2^63)+20), 1000)),                          # equivalent to np.random.randint(-(2**63), -(2**63) + 20, size=1000, dtype='i8').view('m8[m]')
+        reinterpret(DateTime64{Dates.Nanosecond}, rand(UInt64(0):(UInt64(2^60) - 1), 1000)), # equivalent to np.random.randint(0, 2**60, size=1000, dtype='u8').view('M8[ns]')
+        Nanosecond.(rand(UInt64(0):UInt64(2^60 - 1), 1000)),                              # equivalent to np.random.randint(0, 2**60, size=1000, dtype='u8').view('m8[ns]')
+        reinterpret(DateTime64{Dates.Minute}, rand(UInt64(0):UInt64(2^25 - 1), 1000)),    # equivalent to np.random.randint(0, 2**25, size=1000, dtype='u8').view('M8[m]')
+        Minute.(rand(UInt64(0):UInt64(2^25 - 1), 1000)),                                  # equivalent to np.random.randint(0, 2**25, size=1000, dtype='u8').view('m8[m]')
+        reinterpret(DateTime64{Dates.Nanosecond}, rand(Int64(-(2^63)):Int64(-(2^63) + 20), 1000)),    # equivalent to np.random.randint(-(2**63), -(2**63) + 20, size=1000, dtype='i8').view('M8[ns]')
+        Nanosecond.(rand(Int64(-(2^63)):Int64(-(2^63) + 20), 1000)),                      # equivalent to np.random.randint(-(2**63), -(2**63) + 20, size=1000, dtype='i8').view('m8[ns]')
+        reinterpret(DateTime64{Dates.Minute}, rand(Int64(-(2^63)):Int64(-(2^63) + 20), 1000)),    # equivalent to np.random.randint(-(2**63), -(2**63) + 20, size=1000, dtype='i8').view('M8[m]')
+        Minute.(rand(Int64(-(2^63)):Int64(-(2^63) + 20), 1000)),                          # equivalent to np.random.randint(-(2**63), -(2**63) + 20, size=1000, dtype='i8').view('m8[m]')
     ]
 
     for codec in codecs
@@ -98,11 +98,11 @@ end
 @testset "QuantizeFilter" begin
 
     codecs = [
-        QuantizeFilter{Float64, Float16}(digits=-1),
-        QuantizeFilter{Float64, Float16}(digits=0),
-        QuantizeFilter{Float64, Float16}(digits=1),
-        QuantizeFilter{Float64, Float32}(digits=5),
-        QuantizeFilter{Float64, Float64}(digits=12),
+        QuantizeFilter{Float64, Float16}(digits = -1),
+        QuantizeFilter{Float64, Float16}(digits = 0),
+        QuantizeFilter{Float64, Float16}(digits = 1),
+        QuantizeFilter{Float64, Float32}(digits = 5),
+        QuantizeFilter{Float64, Float64}(digits = 12),
     ]
 
     arrays = [
@@ -129,13 +129,13 @@ end
 end
 
 @testset "DeltaFilter" begin
-    
+
     arrays = [
         Int32.(collect(0:999)),  # np.arange(1000, dtype='<i4')
         Float32.(reshape(LinRange(1000, 1001, 1000), (100, 10))),  # np.linspace(1000, 1001, 1000, dtype='<f4').reshape(100, 10)
         Float64.(reshape(randn(1000) .* 1 .+ 1000, (10, 10, 10))),  # np.random.normal(loc=1000, scale=1, size=(10, 10, 10)).astype('<f8')
         permutedims(reshape(rand(UInt16, 1000) .% 200, (100, 10))),  # np.random.randint(0, 200, size=1000, dtype='u2').astype('<u2').reshape(100, 10, order='F')
-        Int8[-128, 127]
+        Int8[-128, 127],
     ]
 
     for array in arrays
@@ -154,8 +154,10 @@ end
 
     @testset "integer wraparound through stored chunks" begin
         array = Int8[typemin(Int8), typemax(Int8), typemin(Int8), zero(Int8)]
-        z = zcreate(Int8, Zarr.DictStore(), length(array);
-            chunks=(2,), compressor=Zarr.NoCompressor(), filters=(DeltaFilter{Int8}(),))
+        z = zcreate(
+            Int8, Zarr.DictStore(), length(array);
+            chunks = (2,), compressor = Zarr.NoCompressor(), filters = (DeltaFilter{Int8}(),)
+        )
         z[:] = array
         @test z[:] == array
     end
@@ -178,7 +180,7 @@ end
         @test Int64.(expect) == Int64.(actual)
         @test eltype(actual) == astype
         @test Zarr.zdecode(actual, codec) == arr
-        boundary = Int64[typemax(Int32)-1, typemax(Int32), Int64(typemax(Int32))+1]
+        boundary = Int64[typemax(Int32) - 1, typemax(Int32), Int64(typemax(Int32)) + 1]
         @test Zarr.zdecode(Zarr.zencode(boundary, codec), codec) == boundary
     end
 end
@@ -193,15 +195,15 @@ end
             data = T[1:10;]
 
             for (name, filters) in (
-                "shuffle" => (ShuffleFilter(sizeof(T)),),
-                "fletcher32" => (Fletcher32Filter(),),
-                "shuffle then fletcher32" => (ShuffleFilter(sizeof(T)), Fletcher32Filter()),
-            )
+                    "shuffle" => (ShuffleFilter(sizeof(T)),),
+                    "fletcher32" => (Fletcher32Filter(),),
+                    "shuffle then fletcher32" => (ShuffleFilter(sizeof(T)), Fletcher32Filter()),
+                )
                 @testset "$name" begin
                     z = zcreate(
                         T, Zarr.DictStore(), length(data);
-                        chunks=(length(data),), compressor=Zarr.NoCompressor(),
-                        filters=filters,
+                        chunks = (length(data),), compressor = Zarr.NoCompressor(),
+                        filters = filters,
                     )
                     z[:] = data
                     @test z[:] == data

@@ -18,7 +18,7 @@ using ZarrCore.Codecs.V3Codecs: V3Codec
 
 # `reinterpret` requires a one-based, non-zero-dimensional array.
 _reinterpret(::Type{T}, x::AbstractArray{S, 0}) where {T, S} = reinterpret(T, reshape(x, 1))
-_reinterpret(::Type{T}, x::AbstractArray) where T = reinterpret(T, x)
+_reinterpret(::Type{T}, x::AbstractArray) where {T} = reinterpret(T, x)
 
 # ## Zarr v2: `ZlibCompressor`
 
@@ -32,34 +32,34 @@ struct ZlibCompressor <: Compressor
     config::ZlibEncodeOptions
 end
 
-ZlibCompressor(clevel::Integer) = ZlibCompressor(ZlibEncodeOptions(;level=clevel))
+ZlibCompressor(clevel::Integer) = ZlibCompressor(ZlibEncodeOptions(; level = clevel))
 
-ZlibCompressor(;clevel=-1) = ZlibCompressor(clevel)
+ZlibCompressor(; clevel = -1) = ZlibCompressor(clevel)
 
 function ZarrCore.getCompressor(::Type{ZlibCompressor}, d::Dict)
-    ZlibCompressor(d["level"])
+    return ZlibCompressor(d["level"])
 end
 
 function ZarrCore.zuncompress(a, z::ZlibCompressor, T)
     result = decode(z.config.codec, a)
-    _reinterpret(Base.nonmissingtype(T),result)
+    return _reinterpret(Base.nonmissingtype(T), result)
 end
 
 function ZarrCore.zuncompress!(data::DenseArray, compressed, z::ZlibCompressor)
     decode!(z.config.codec, reinterpret(UInt8, vec(data)), compressed)
-    data
+    return data
 end
 
 function ZarrCore.zcompress(a, z::ZlibCompressor)
-    encode(z.config, reinterpret(UInt8, vec(a)))
+    return encode(z.config, reinterpret(UInt8, vec(a)))
 end
 
-JSON.lower(z::ZlibCompressor) = Dict("id"=>"zlib", "level" => z.config.level)
+JSON.lower(z::ZlibCompressor) = Dict("id" => "zlib", "level" => z.config.level)
 
 function ZarrCore.v2_to_v3_codecs(z::ZlibCompressor, typesize::Int)
     # ZlibCompressor uses -1 to mean "default"; zarr v3 gzip spec requires 0-9
     level = z.config.level == -1 ? 6 : z.config.level
-    (GzipV3Codec(level),)
+    return (GzipV3Codec(level),)
 end
 
 # ## Zarr v3: `GzipV3Codec`
@@ -77,11 +77,11 @@ GzipV3Codec() = GzipV3Codec(6)
 V3Codecs.name(::GzipV3Codec) = "gzip"
 
 function JSON.lower(c::GzipV3Codec)
-    Dict("name" => "gzip", "configuration" => Dict("level" => c.level))
+    return Dict("name" => "gzip", "configuration" => Dict("level" => c.level))
 end
 
 function V3Codecs.codec_encode(c::GzipV3Codec, data::Vector{UInt8})
-    opts = GzipEncodeOptions(; level=c.level)
+    opts = GzipEncodeOptions(; level = c.level)
     return encode(opts, data)
 end
 
@@ -105,11 +105,11 @@ ZlibV3Codec() = ZlibV3Codec(1)
 V3Codecs.name(::ZlibV3Codec) = "numcodecs.zlib"
 
 function JSON.lower(c::ZlibV3Codec)
-    Dict("name" => "numcodecs.zlib", "configuration" => Dict("level" => c.level))
+    return Dict("name" => "numcodecs.zlib", "configuration" => Dict("level" => c.level))
 end
 
 function V3Codecs.codec_encode(c::ZlibV3Codec, data::Vector{UInt8})
-    return encode(ZlibEncodeOptions(; level=c.level), data)
+    return encode(ZlibEncodeOptions(; level = c.level), data)
 end
 
 function V3Codecs.codec_decode(c::ZlibV3Codec, encoded::Vector{UInt8})
@@ -118,7 +118,7 @@ end
 
 # Cross-package registrations must run after precompilation.
 function __init__()
-    ZarrCore.should_register_at_init() && register!()
+    return ZarrCore.should_register_at_init() && register!()
 end
 
 """
@@ -138,7 +138,7 @@ function register!()
         GzipV3Codec(get(config, "level", 6))
     end
     # `getCodec` strips the `numcodecs.` prefix before the lookup.
-    V3Codecs.register_codec("zlib", ZlibV3Codec) do config, ctx
+    return V3Codecs.register_codec("zlib", ZlibV3Codec) do config, ctx
         ZlibV3Codec(get(config, "level", 1))
     end
 end

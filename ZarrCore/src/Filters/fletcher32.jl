@@ -19,7 +19,7 @@ the checksum and cropping the last 4 bytes of the data during decoding.
 struct Fletcher32Filter <: Filter{UInt8, UInt8}
 end
 
-getfilter(::Type{<: Fletcher32Filter}, d::Dict) = Fletcher32Filter()
+getfilter(::Type{<:Fletcher32Filter}, d::Dict) = Fletcher32Filter()
 JSON.lower(::Fletcher32Filter) = Dict("id" => "fletcher32")
 register_filter("fletcher32", Fletcher32Filter)
 
@@ -38,7 +38,7 @@ function _checksum_fletcher32(data::AbstractArray{UInt8})
         len -= tlen
         while tlen > 0
             sum1 += begin # create a 16 bit word from two bytes, the first one shifted to the end of the word
-                (UInt16(data[data_idx]) << 8) | UInt16(data[data_idx + 1]) 
+                (UInt16(data[data_idx]) << 8) | UInt16(data[data_idx + 1])
             end
             sum2 += sum1
             data_idx += 2
@@ -52,7 +52,7 @@ function _checksum_fletcher32(data::AbstractArray{UInt8})
     end
 
     # if the length of the data is odd, add the first byte to the checksum again (?!)
-    if length(data) % 2 == 1 
+    if length(data) % 2 == 1
         sum1 += UInt16(data[1]) << 8
         sum2 += sum1
         sum1 = (sum1 & 0xffff) + (sum1 >> 16)
@@ -71,15 +71,19 @@ end
 
 function zdecode(data, ::Fletcher32Filter)
     bytes = reinterpret(UInt8, data)
-    checksum = _checksum_fletcher32(view(bytes, 1:length(bytes) - 4))
+    checksum = _checksum_fletcher32(view(bytes, 1:(length(bytes) - 4)))
     stored_checksum = only(reinterpret(UInt32, view(bytes, (length(bytes) - 3):length(bytes))))
     if checksum != stored_checksum
-        throw(ErrorException("""
-        Checksum mismatch in Fletcher32 decoding.  
-        
-        The computed value is $(checksum) and the stored value is $(stored_checksum).  
-        This might be a sign that the data is corrupted.
-        """)) # TODO: make this a custom error type
+        throw(
+            ErrorException(
+                """
+                Checksum mismatch in Fletcher32 decoding.  
+
+                The computed value is $(checksum) and the stored value is $(stored_checksum).  
+                This might be a sign that the data is corrupted.
+                """
+            )
+        ) # TODO: make this a custom error type
     end
-    return view(bytes, 1:length(bytes) - 4)
+    return view(bytes, 1:(length(bytes) - 4))
 end

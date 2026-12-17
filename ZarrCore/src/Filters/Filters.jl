@@ -24,7 +24,7 @@ Register each filter type under its Zarr `"id"` with
 
 Subtypes include: [`VLenArrayFilter`](@ref), [`VLenUTF8Filter`](@ref), [`Fletcher32Filter`](@ref).
 """
-abstract type Filter{T,TENC} end
+abstract type Filter{T, TENC} end
 
 """
     zencode(ain, filter::Filter)
@@ -62,19 +62,19 @@ Returns the destination type of the filter.
 function desttype end
 
 """Filter types keyed by their Zarr specification `"id"`."""
-const filterdict = Dict{String,Type{<:Filter}}()
+const filterdict = Dict{String, Type{<:Filter}}()
 
 """
     register_filter(name::String, ::Type{T}) where {T<:Filter}
 
 Register filter type `T` under the Zarr specification name `name`.
 """
-function register_filter(name::String, ::Type{T}) where {T<:Filter}
-    filterdict[name] = T
+function register_filter(name::String, ::Type{T}) where {T <: Filter}
+    return filterdict[name] = T
 end
 
-function getfilters(d::Dict) 
-    if !haskey(d,"filters")
+function getfilters(d::Dict)
+    if !haskey(d, "filters")
         return nothing
     else
         if d["filters"] === nothing || isempty(d["filters"])
@@ -82,7 +82,7 @@ function getfilters(d::Dict)
         end
         f = map(d["filters"]) do f
             try
-            getfilter(filterdict[f["id"]], f)
+                getfilter(filterdict[f["id"]], f)
             catch e
                 @show f
                 rethrow(e)
@@ -91,10 +91,10 @@ function getfilters(d::Dict)
         return (f...,)
     end
 end
-sourcetype(::Filter{T}) where T = T
-desttype(::Filter{<:Any,T}) where T = T
+sourcetype(::Filter{T}) where {T} = T
+desttype(::Filter{<:Any, T}) where {T} = T
 
-zencode(ain,::Nothing) = ain
+zencode(ain, ::Nothing) = ain
 
 include("vlenfilters.jl")
 include("fletcher32.jl")

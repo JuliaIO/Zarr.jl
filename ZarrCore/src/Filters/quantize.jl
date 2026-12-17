@@ -18,7 +18,7 @@ function QuantizeFilter(; digits = 10, T = Float16, Tenc = T)
 end
 
 QuantizeFilter{T, Tenc}(; digits = 10) where {T, Tenc} = QuantizeFilter{T, Tenc}(digits)
-QuantizeFilter{T}(; digits = 10) where T = QuantizeFilter{T, T}(digits)
+QuantizeFilter{T}(; digits = 10) where {T} = QuantizeFilter{T, T}(digits)
 
 function zencode(data::AbstractArray, filter::QuantizeFilter{DecodingType, EncodingType}) where {DecodingType, EncodingType}
     arr = reinterpret(DecodingType, vec(data))
@@ -45,7 +45,7 @@ function JSON.lower(filter::QuantizeFilter{T, Tenc}) where {T, Tenc}
     return Dict("id" => "quantize", "digits" => filter.digits, "dtype" => typestr(T), "astype" => typestr(Tenc))
 end
 
-function getfilter(::Type{<: QuantizeFilter}, d)
+function getfilter(::Type{<:QuantizeFilter}, d)
     return QuantizeFilter{typestr(d["dtype"], typestr(d["astype"]))}(; digits = d["digits"])
 end
 

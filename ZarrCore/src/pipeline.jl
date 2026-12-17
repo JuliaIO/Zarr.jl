@@ -7,7 +7,7 @@ function pipeline_encode(p::V2Pipeline, data::AbstractArray, fill_value)
     return dtemp
 end
 
-function pipeline_decode!(p::V2Pipeline, output::AbstractArray, compressed::Vector{UInt8}; fill_value=nothing)
+function pipeline_decode!(p::V2Pipeline, output::AbstractArray, compressed::Vector{UInt8}; fill_value = nothing)
     zuncompress!(output, compressed, p.compressor, p.filters)
     return output
 end
@@ -30,7 +30,7 @@ function pipeline_encode(p::V3Pipeline, data::AbstractArray, fill_value)
     return bytes
 end
 
-function pipeline_decode!(p::V3Pipeline, output::AbstractArray, compressed::Vector{UInt8}; fill_value=nothing)
+function pipeline_decode!(p::V3Pipeline, output::AbstractArray, compressed::Vector{UInt8}; fill_value = nothing)
     # Phase 3 reverse: bytes->bytes codecs (reverse order)
     bytes = compressed
     for codec in reverse(collect(p.bytes_bytes))
@@ -40,7 +40,7 @@ function pipeline_decode!(p::V3Pipeline, output::AbstractArray, compressed::Vect
     # Compute the intermediate shape — the shape data has after array_array encoding
     intermediate_shape = foldl(
         (sz, codec) -> Codecs.V3Codecs.encoded_shape(codec, sz),
-        p.array_array; init=size(output)
+        p.array_array; init = size(output)
     )
     arr = Codecs.V3Codecs.codec_decode(p.array_bytes, bytes, Base.nonmissingtype(eltype(output)), intermediate_shape; fill_value)
     # Phase 1 reverse: array->array codecs (reverse order)

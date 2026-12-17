@@ -13,35 +13,35 @@ Specifically, it implements the `VLenArrayFilter` and `VLenUTF8Filter` types, wh
 
 Encodes and decodes variable-length arrays of arbitrary data type `T`.
 """
-struct VLenArrayFilter{T} <: Filter{T,UInt8} end
+struct VLenArrayFilter{T} <: Filter{T, UInt8} end
 # We don't need to define `sourcetype` and `desttype` for this filter, since the generic implementations are sufficient.
 
-JSON.lower(::VLenArrayFilter{T}) where T = Dict("id"=>"vlen-array","dtype"=> typestr(T) )
+JSON.lower(::VLenArrayFilter{T}) where {T} = Dict("id" => "vlen-array", "dtype" => typestr(T))
 getfilter(::Type{<:VLenArrayFilter}, f) = VLenArrayFilter{typestr(f["dtype"])}()
 register_filter("vlen-array", VLenArrayFilter)
 
-function zdecode(ain, ::VLenArrayFilter{T}) where T
+function zdecode(ain, ::VLenArrayFilter{T}) where {T}
     f = IOBuffer(ain)
     nitems = read(f, UInt32)
-    out = Array{Vector{T}}(undef,nitems)
-    for i=1:nitems
-        len1 = read(f,UInt32)
-        out[i] = read!(f,Array{T}(undef,len1 ÷ sizeof(T)))
+    out = Array{Vector{T}}(undef, nitems)
+    for i in 1:nitems
+        len1 = read(f, UInt32)
+        out[i] = read!(f, Array{T}(undef, len1 ÷ sizeof(T)))
     end
     close(f)
-    out
+    return out
 end
 
 #Encodes Array of Vectors `ain` into bytes
-function zencode(ain,::VLenArrayFilter)
+function zencode(ain, ::VLenArrayFilter)
     b = IOBuffer()
     nitems = length(ain)
-    write(b,UInt32(nitems))
+    write(b, UInt32(nitems))
     for a in ain
         write(b, UInt32(length(a) * sizeof(eltype(a))))
         write(b, a)
     end
-    take!(b)
+    return take!(b)
 end
 
 # ## VLenUTF8Filter
@@ -53,7 +53,7 @@ Encodes and decodes variable-length unicode strings
 """
 struct VLenUTF8Filter <: Filter{String, UInt8} end
 
-JSON.lower(::VLenUTF8Filter) = Dict("id"=>"vlen-utf8")
+JSON.lower(::VLenUTF8Filter) = Dict("id" => "vlen-utf8")
 getfilter(::Type{<:VLenUTF8Filter}, f) = VLenUTF8Filter()
 register_filter("vlen-utf8", VLenUTF8Filter)
 
@@ -66,7 +66,7 @@ function zdecode(ain, ::VLenUTF8Filter)
         out[i] = String(read(f, clen))
     end
     close(f)
-    out
+    return out
 end
 
 function zencode(ain, ::VLenUTF8Filter)
@@ -78,5 +78,5 @@ function zencode(ain, ::VLenUTF8Filter)
         write(b, UInt32(ncodeunits(utf8encoded)))
         write(b, utf8encoded)
     end
-    take!(b)
+    return take!(b)
 end

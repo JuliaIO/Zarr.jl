@@ -28,7 +28,7 @@ end
 
 # Register without AWSS3 so `s3://` URLs resolve to the fallback constructor.
 function __init__()
-    ZarrCore.should_register_at_init() && register!()
+    return ZarrCore.should_register_at_init() && register!()
 end
 
 """
@@ -40,7 +40,7 @@ by default according to the ZarrCore `RegisterAtInit` preference. Call
 AWSS3 is still required to operate on S3 stores.
 """
 function register!()
-    push!(storageregexlist, r"^s3://" => S3Store)
+    return push!(storageregexlist, r"^s3://" => S3Store)
 end
 
 export S3Store

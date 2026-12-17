@@ -19,11 +19,11 @@ makedocs(
     build = "build",
     sitename = "Zarr.jl",
     authors = "Fabian Gans, Martijn Visser",
-    warnonly=[:missing_docs, :cross_references],
+    warnonly = [:missing_docs, :cross_references],
 )
 
 zarrpath = joinpath(@__DIR__, "data", "example.zarr")
-isdir(zarrpath) && rm(zarrpath, recursive=true)
+isdir(zarrpath) && rm(zarrpath, recursive = true)
 
 DocumenterVitepress.deploydocs(
     repo = "github.com/JuliaIO/Zarr.jl.git",

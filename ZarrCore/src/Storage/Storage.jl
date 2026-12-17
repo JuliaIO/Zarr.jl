@@ -1,4 +1,3 @@
-
 # Defines different storages for zarr arrays. Currently only regular files (DirectoryStore)
 # and Dictionaries are supported
 
@@ -41,14 +40,14 @@ function storagesize end
 
 Returns the data stored in the given key as a Vector{UInt8}
 """
-Base.getindex(d::AbstractStore,i::AbstractString) = error("getindex not implemented for store $(typeof(d))")
+Base.getindex(d::AbstractStore, i::AbstractString) = error("getindex not implemented for store $(typeof(d))")
 
 """
     Base.setindex!(d::AbstractStore,v,i::String)
 
 Writes the values in v to the given store and key.
 """
-Base.setindex!(d::AbstractStore,v,i::AbstractString) = error("setindex not implemented for store $(typeof(d))")
+Base.setindex!(d::AbstractStore, v, i::AbstractString) = error("setindex not implemented for store $(typeof(d))")
 
 """
     subdirs(d::AbstractStore, p)
@@ -78,7 +77,7 @@ store_writechunk(s::AbstractStore, v, p, i::CartesianIndex, e::AbstractChunkKeyE
 store_isinitialized(s::AbstractStore, p, i::CartesianIndex, e::AbstractChunkKeyEncoding) = isinitialized(s, p, citostring(e, i))
 
 
-#Functions to concat path and key 
+#Functions to concat path and key
 Base.getindex(s::AbstractStore, p, i::AbstractString) = s[_concatpath(p, i)]
 Base.delete!(s::AbstractStore, p, i::AbstractString) = delete!(s, _concatpath(p, i))
 Base.haskey(s::AbstractStore, k::AbstractString) = isinitialized(s, k)
@@ -90,86 +89,86 @@ maybecopy(x::String) = x
 
 
 function getattrs(::ZarrFormat{2}, s::AbstractStore, p)
-  atts = s[p,".zattrs"]
-  if atts === nothing
-    Dict()
-  else
-    JSON.parse(replace(String(maybecopy(atts)),": NaN,"=>": \"NaN\","); dicttype = Dict{String,Any})
-  end
+    atts = s[p, ".zattrs"]
+    return if atts === nothing
+        Dict()
+    else
+        JSON.parse(replace(String(maybecopy(atts)), ": NaN," => ": \"NaN\","); dicttype = Dict{String, Any})
+    end
 end
 
 function getattrs(::ZarrFormat{3}, s::AbstractStore, p)
-  md = s[p, "zarr.json"]
-  if md === nothing
-    error("zarr.json not found")
-  else
-    md = JSON.parse(replace(String(maybecopy(md)), ": NaN," => ": \"NaN\","); dicttype=Dict{String,Any})
-    return get(md, "attributes", Dict{String,Any}())
-  end
+    md = s[p, "zarr.json"]
+    if md === nothing
+        error("zarr.json not found")
+    else
+        md = JSON.parse(replace(String(maybecopy(md)), ": NaN," => ": \"NaN\","); dicttype = Dict{String, Any})
+        return get(md, "attributes", Dict{String, Any}())
+    end
 end
 
-function writeattrs(::ZarrFormat{2}, s::AbstractStore, p, att::Dict; indent_json::Bool=false)
-  b = IOBuffer()
+function writeattrs(::ZarrFormat{2}, s::AbstractStore, p, att::Dict; indent_json::Bool = false)
+    b = IOBuffer()
 
-  if indent_json
-    JSON.print(b,att,4)
-  else
-    JSON.print(b,att)
-  end
+    if indent_json
+        JSON.print(b, att, 4)
+    else
+        JSON.print(b, att)
+    end
 
-  s[p,".zattrs"] = take!(b)
-  att
+    s[p, ".zattrs"] = take!(b)
+    return att
 end
 
-function writeattrs(::ZarrFormat{3}, s::AbstractStore, p, att::Dict; indent_json::Bool=false)
-  # This is messy, we need to open zarr.json and replace the attributes section
-  md = s[p, "zarr.json"]
-  if md === nothing
-    error("zarr.json not found")
-  else
-    md = JSON.parse(replace(String(maybecopy(md)), ": NaN," => ": \"NaN\","))
-  end
-  md = Dict(md)
-  md["attributes"] = att
+function writeattrs(::ZarrFormat{3}, s::AbstractStore, p, att::Dict; indent_json::Bool = false)
+    # This is messy, we need to open zarr.json and replace the attributes section
+    md = s[p, "zarr.json"]
+    if md === nothing
+        error("zarr.json not found")
+    else
+        md = JSON.parse(replace(String(maybecopy(md)), ": NaN," => ": \"NaN\","))
+    end
+    md = Dict(md)
+    md["attributes"] = att
 
-  b = IOBuffer()
+    b = IOBuffer()
 
-  if indent_json
-    JSON.print(b, md, 4)
-  else
-    JSON.print(b, md)
-  end
+    if indent_json
+        JSON.print(b, md, 4)
+    else
+        JSON.print(b, md)
+    end
 
-  s[p, "zarr.json"] = take!(b)
-  att
+    s[p, "zarr.json"] = take!(b)
+    return att
 end
 
-is_zarr3(s::AbstractStore, p) = isinitialized(s,_concatpath(p,"zarr.json"))
+is_zarr3(s::AbstractStore, p) = isinitialized(s, _concatpath(p, "zarr.json"))
 is_zarr2(s::AbstractStore, p) = is_zarray(ZarrFormat(Val(2)), s, p) || is_zgroup(ZarrFormat((Val(2))), s, p)
 
 is_zgroup(::ZarrFormat{2}, s::AbstractStore, p) = isinitialized(s, _concatpath(p, ".zgroup"))
 is_zarray(::ZarrFormat{2}, s::AbstractStore, p) = isinitialized(s, _concatpath(p, ".zarray"))
 function is_zgroup(::ZarrFormat{3}, s::AbstractStore, p)
-  isinitialized(s, _concatpath(p, "zarr.json")) || return false
-  try
-    metadata = getmetadata(ZarrFormat(Val(3)), s, p, false)
-    metadata.node_type == "group"
-  catch e
-    e isa ArgumentError || rethrow()
-    @warn "Skipping $p: $(e.msg)"
-    false
-  end
+    isinitialized(s, _concatpath(p, "zarr.json")) || return false
+    return try
+        metadata = getmetadata(ZarrFormat(Val(3)), s, p, false)
+        metadata.node_type == "group"
+    catch e
+        e isa ArgumentError || rethrow()
+        @warn "Skipping $p: $(e.msg)"
+        false
+    end
 end
 function is_zarray(::ZarrFormat{3}, s::AbstractStore, p)
-  isinitialized(s, _concatpath(p, "zarr.json")) || return false
-  try
-    metadata = getmetadata(ZarrFormat(Val(3)), s, p, false)
-    metadata.node_type == "array"
-  catch e
-    e isa ArgumentError || rethrow()
-    @warn "Skipping $p: $(e.msg)"
-    false
-  end
+    isinitialized(s, _concatpath(p, "zarr.json")) || return false
+    return try
+        metadata = getmetadata(ZarrFormat(Val(3)), s, p, false)
+        metadata.node_type == "array"
+    catch e
+        e isa ArgumentError || rethrow()
+        @warn "Skipping $p: $(e.msg)"
+        false
+    end
 end
 
 
@@ -180,31 +179,30 @@ getmetadata(::ZarrFormat{2}, s::AbstractStore, p, fill_as_missing) = Metadata(St
 
 getmetadata(::ZarrFormat{3}, s::AbstractStore, p, fill_as_missing) = Metadata(String(maybecopy(s[p, "zarr.json"])), fill_as_missing)
 
-function writemetadata(::ZarrFormat{2}, s::AbstractStore, p, m::AbstractMetadata; indent_json::Bool=false)
-  met = IOBuffer()
+function writemetadata(::ZarrFormat{2}, s::AbstractStore, p, m::AbstractMetadata; indent_json::Bool = false)
+    met = IOBuffer()
 
-  if indent_json
-    JSON.print(met,m,4)
-  else
-    JSON.print(met,m)
-  end
-  
-  s[p,".zarray"] = take!(met)
-  m
+    if indent_json
+        JSON.print(met, m, 4)
+    else
+        JSON.print(met, m)
+    end
+
+    s[p, ".zarray"] = take!(met)
+    return m
 end
-function writemetadata(::ZarrFormat{3}, s::AbstractStore, p, m::AbstractMetadata; indent_json::Bool=false)
-  met = IOBuffer()
+function writemetadata(::ZarrFormat{3}, s::AbstractStore, p, m::AbstractMetadata; indent_json::Bool = false)
+    met = IOBuffer()
 
-  if indent_json
-    JSON.print(met, m, 4)
-  else
-    JSON.print(met, m)
-  end
+    if indent_json
+        JSON.print(met, m, 4)
+    else
+        JSON.print(met, m)
+    end
 
-  s[p, "zarr.json"] = take!(met)
-  m
+    s[p, "zarr.json"] = take!(met)
+    return m
 end
-
 
 
 ## Handling sequential vs parallel IO
@@ -238,54 +236,55 @@ channelsize(c::ConcurrentRead) = c.ntasks
 read_items!(s::AbstractStore, c::AbstractChannel, e::AbstractChunkKeyEncoding, p, i) = read_items!(s, c, store_read_strategy(s), e, p, i)
 function read_items!(s::AbstractStore, c::AbstractChannel, ::SequentialRead, e::AbstractChunkKeyEncoding, p, i)
     for ii in i
-    res = store_readchunk(s, p, ii, e)
-        put!(c,(ii=>res))
+        res = store_readchunk(s, p, ii, e)
+        put!(c, (ii => res))
     end
+    return
 end
 function read_items!(s::AbstractStore, c::AbstractChannel, r::ConcurrentRead, e::AbstractChunkKeyEncoding, p, i)
     ntasks = r.ntasks
     #@show ntasks
-    asyncmap(i,ntasks = ntasks) do ii
+    return asyncmap(i, ntasks = ntasks) do ii
         #@show ii,objectid(current_task),p
-    res = store_readchunk(s, p, ii, e)
+        res = store_readchunk(s, p, ii, e)
         #@show ii,length(res)
-        put!(c,(ii=>res))
+        put!(c, (ii => res))
         nothing
     end
 end
 
 write_items!(s::AbstractStore, c::AbstractChannel, e::AbstractChunkKeyEncoding, p, i) = write_items!(s, c, store_read_strategy(s), e, p, i)
 function write_items!(s::AbstractStore, c::AbstractChannel, ::SequentialRead, e::AbstractChunkKeyEncoding, p, i)
-  for _ in 1:length(i)
-      ii,data = take!(c)
-      if data === nothing
-        if store_isinitialized(s, p, ii, e)
-        store_deletechunk(s, p, ii, e)
+    for _ in 1:length(i)
+        ii, data = take!(c)
+        if data === nothing
+            if store_isinitialized(s, p, ii, e)
+                store_deletechunk(s, p, ii, e)
+            end
+        else
+            store_writechunk(s, data, p, ii, e)
         end
-      else
-      store_writechunk(s, data, p, ii, e)
-      end
-  end
-  close(c)
+    end
+    return close(c)
 end
 
 function write_items!(s::AbstractStore, c::AbstractChannel, r::ConcurrentRead, e::AbstractChunkKeyEncoding, p, i)
-  ntasks = r.ntasks
-  asyncmap(i,ntasks = ntasks) do _
-      ii,data = take!(c)
-      if data === nothing
-        if store_isinitialized(s, p, ii, e)
-        store_deletechunk(s, p, ii, e)
+    ntasks = r.ntasks
+    asyncmap(i, ntasks = ntasks) do _
+        ii, data = take!(c)
+        if data === nothing
+            if store_isinitialized(s, p, ii, e)
+                store_deletechunk(s, p, ii, e)
+            end
+        else
+            store_writechunk(s, data, p, ii, e)
         end
-      else
-      store_writechunk(s, data, p, ii, e)
-      end
-      nothing
-  end
-  close(c)
+        nothing
+    end
+    return close(c)
 end
 
-isemptysub(s::AbstractStore, p) = isempty(subkeys(s,p)) && isempty(subdirs(s,p))
+isemptysub(s::AbstractStore, p) = isempty(subkeys(s, p)) && isempty(subdirs(s, p))
 
 """
     StoreRegexList <: AbstractVector{Pair}
@@ -295,7 +294,7 @@ Entries are sorted by decreasing pattern length; equal-length entries retain
 insertion order.
 """
 struct StoreRegexList <: AbstractVector{Pair}
-  entries::Vector{Pair}
+    entries::Vector{Pair}
 end
 StoreRegexList() = StoreRegexList(Pair[])
 
@@ -309,14 +308,14 @@ _regex_specificity(x) = ncodeunits(string(x))
 _entry_specificity(p::Pair) = _regex_specificity(first(p))
 
 function _insert_by_specificity!(l::StoreRegexList, p::Pair, ties_first::Bool)
-  s = _entry_specificity(p)
-  i = if ties_first
-    findfirst(e -> _entry_specificity(e) <= s, l.entries)
-  else
-    findfirst(e -> _entry_specificity(e) < s, l.entries)
-  end
-  i === nothing ? push!(l.entries, p) : insert!(l.entries, i, p)
-  return l
+    s = _entry_specificity(p)
+    i = if ties_first
+        findfirst(e -> _entry_specificity(e) <= s, l.entries)
+    else
+        findfirst(e -> _entry_specificity(e) < s, l.entries)
+    end
+    i === nothing ? push!(l.entries, p) : insert!(l.entries, i, p)
+    return l
 end
 
 Base.push!(l::StoreRegexList, p::Pair) = _insert_by_specificity!(l, p, false)

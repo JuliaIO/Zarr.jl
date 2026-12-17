@@ -6,8 +6,10 @@
 
 using Coverage
 repo_root = normpath(joinpath(@__DIR__, "..", "..", ".."))
-package_dirs = ("Zarr", "ZarrCore", "ZarrZip", "ZarrBlosc", "ZarrZlib",
-                "ZarrZstd", "ZarrHTTP", "ZarrGCS", "ZarrS3")
+package_dirs = (
+    "Zarr", "ZarrCore", "ZarrZip", "ZarrBlosc", "ZarrZlib",
+    "ZarrZstd", "ZarrHTTP", "ZarrGCS", "ZarrS3",
+)
 
 cd(repo_root) do
     coverage = reduce(vcat, process_folder(joinpath(package, "src")) for package in package_dirs)

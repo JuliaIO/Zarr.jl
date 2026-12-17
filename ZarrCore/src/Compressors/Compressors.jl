@@ -1,10 +1,10 @@
 import JSON # for JSON.lower
 
 _reinterpret(::Type{T}, x::AbstractArray{S, 0}) where {T, S} = reinterpret(T, reshape(x, 1))
-_reinterpret(::Type{T}, x::AbstractArray) where T = reinterpret(T, x)
+_reinterpret(::Type{T}, x::AbstractArray) where {T} = reinterpret(T, x)
 
 
-const compressortypes = Dict{Union{String,Nothing}, Type{<: Compressor}}()
+const compressortypes = Dict{Union{String, Nothing}, Type{<:Compressor}}()
 
 # Extension points implemented by compressor packages.
 function getCompressor end
@@ -31,24 +31,24 @@ getCompressor(compdict::Dict) = haskey(compdict, "id") ?
 getCompressor(::Nothing) = NoCompressor()
 
 # Compression when no filter is given
-zcompress!(compressed,data,c,::Nothing) = zcompress!(compressed,data,c)
-zuncompress!(data,compressed,c,::Nothing) = zuncompress!(data,compressed,c)
+zcompress!(compressed, data, c, ::Nothing) = zcompress!(compressed, data, c)
+zuncompress!(data, compressed, c, ::Nothing) = zuncompress!(data, compressed, c)
 
 # Bulk `resize!` + `copyto!` (not `append!`): avoids elementwise growth over `NoCompressor`'s view.
 function zcompress!(compressed, data, c)
     src = zcompress(data, c)
     resize!(compressed, length(src))
-    copyto!(compressed, src)
+    return copyto!(compressed, src)
 end
 zuncompress!(data, compressed, c) = copyto!(data, zuncompress(compressed, c, eltype(data)))
 
 
 # Function given a filter stack
 function zcompress!(compressed, data, c, f)
-    a2 = foldl(f, init=data) do anow, fnow
-        zencode(anow,fnow)
+    a2 = foldl(f, init = data) do anow, fnow
+        zencode(anow, fnow)
     end
-    zcompress!(compressed, a2, c)
+    return zcompress!(compressed, a2, c)
 end
 
 function zuncompress!(data, compressed, c, f)
@@ -59,7 +59,7 @@ function zuncompress!(data, compressed, c, f)
     # `shuffle`/`fletcher32` leave `a2` as raw bytes, not elements; `DeltaFilter`
     # narrows eltype legitimately and still needs copyto!'s elementwise conversion.
     needsbytes = eltype(a2) === UInt8 && eltype(data) !== UInt8
-    copyto!(data, needsbytes ? _reinterpret(eltype(data), a2) : a2)
+    return copyto!(data, needsbytes ? _reinterpret(eltype(data), a2) : a2)
 end
 
 # ## `NoCompressor`
@@ -74,22 +74,26 @@ Creates an object that can be passed to ZArray constructors without compression.
 struct NoCompressor <: Compressor end
 
 function zuncompress(a, ::NoCompressor, T)
-  _reinterpret(T,a)
+    return _reinterpret(T, a)
 end
 
 function zcompress(a, ::NoCompressor)
-  _reinterpret(UInt8,a)
+    return _reinterpret(UInt8, a)
 end
 
 # Fast path: bulk `unsafe_copyto!` avoids the elementwise `ReinterpretArray` copy of the fallback.
 function zuncompress!(data::Array{T}, compressed::Vector{UInt8}, ::NoCompressor) where {T}
     isbitstype(T) || return copyto!(data, _reinterpret(T, compressed))
     n = sizeof(data)
-    n == length(compressed) || throw(DimensionMismatch(
-        "Encoded byte length $(length(compressed)) does not match output byte size $n"
-    ))
-    GC.@preserve data compressed unsafe_copyto!(Ptr{UInt8}(pointer(data)),
-                                                pointer(compressed), n)
+    n == length(compressed) || throw(
+        DimensionMismatch(
+            "Encoded byte length $(length(compressed)) does not match output byte size $n"
+        )
+    )
+    GC.@preserve data compressed unsafe_copyto!(
+        Ptr{UInt8}(pointer(data)),
+        pointer(compressed), n
+    )
     return data
 end
 

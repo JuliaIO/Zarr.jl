@@ -28,12 +28,20 @@
     )
 
     try
-        @test all(get(compressors, name, nothing) === T
-                  for (name, T) in compressor_types)
-        @test all(haskey(codec_parsers, name) && codec_parsers[name].return_type === T
-                  for (name, T) in codec_types)
-        @test all(any(p -> first(p).pattern == pattern && last(p) === T,
-                      storage_entries) for (pattern, T) in url_types)
+        @test all(
+            get(compressors, name, nothing) === T
+                for (name, T) in compressor_types
+        )
+        @test all(
+            haskey(codec_parsers, name) && codec_parsers[name].return_type === T
+                for (name, T) in codec_types
+        )
+        @test all(
+            any(
+                p -> first(p).pattern == pattern && last(p) === T,
+                storage_entries
+            ) for (pattern, T) in url_types
+        )
 
         foreach(name -> delete!(compressors, name), keys(compressor_types))
         foreach(name -> delete!(codec_parsers, name), keys(codec_types))
@@ -48,11 +56,17 @@
 
         @test all(compressors[name] === T for (name, T) in compressor_types)
         @test all(codec_parsers[name].return_type === T for (name, T) in codec_types)
-        @test all(any(p -> first(p).pattern == pattern && last(p) === T,
-                      storage_entries) for (pattern, T) in url_types)
+        @test all(
+            any(
+                p -> first(p).pattern == pattern && last(p) === T,
+                storage_entries
+            ) for (pattern, T) in url_types
+        )
 
-        gcs_index = findfirst(p -> first(p).pattern == "^https://storage.googleapis.com",
-                              storage_entries)
+        gcs_index = findfirst(
+            p -> first(p).pattern == "^https://storage.googleapis.com",
+            storage_entries
+        )
         http_index = findfirst(p -> first(p).pattern == "^https://", storage_entries)
         @test gcs_index < http_index
 
@@ -68,15 +82,17 @@
         )
         for (compressor, v2_name, v3_name) in cases
             v2_store = Zarr.DictStore()
-            v2 = zcreate(Int32, v2_store, 3, 4; chunks=(3, 4), compressor)
+            v2 = zcreate(Int32, v2_store, 3, 4; chunks = (3, 4), compressor)
             v2[:, :] = values
             v2_metadata = JSON.parse(String(copy(v2_store[".zarray"])))
             @test v2_metadata["compressor"]["id"] == v2_name
             @test zopen(v2_store)[:, :] == values
 
             v3_store = Zarr.DictStore()
-            v3 = zcreate(Int32, v3_store, 3, 4; zarr_format=3,
-                         chunks=(3, 4), compressor, fill_value=Int32(0))
+            v3 = zcreate(
+                Int32, v3_store, 3, 4; zarr_format = 3,
+                chunks = (3, 4), compressor, fill_value = Int32(0)
+            )
             v3[:, :] = values
             v3_metadata = JSON.parse(String(copy(v3_store["zarr.json"])))
             @test any(codec -> codec["name"] == v3_name, v3_metadata["codecs"])
