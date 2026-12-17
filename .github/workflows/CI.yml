@@ -64,8 +64,9 @@ jobs:
       - uses: julia-actions/julia-runtest@v1
         with:
           project: Zarr
-        env:
-          PYTHON:
+      - uses: julia-actions/julia-runtests@v1
+        with:
+          project: ZarrCore
       - uses: julia-actions/julia-processcoverage@v1
         with:
           directories: Zarr/src,ZarrCore/src,ZarrZip/src,ZarrBlosc/src,ZarrZlib/src,ZarrZstd/src,ZarrHTTP/src,ZarrGCS/src,ZarrS3/src
