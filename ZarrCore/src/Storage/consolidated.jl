@@ -131,17 +131,19 @@ store_read_strategy(s::ConsolidatedStore) = store_read_strategy(s.parent)
 has_configurable_missing_chunks(s::ConsolidatedStore) = has_configurable_missing_chunks(s.parent)
 missing_chunk_return_code!(s::ConsolidatedStore, code) = missing_chunk_return_code!(s.parent, code)
 
-function consolidate_metadata(s::AbstractStore, d, prefix)
+function consolidate_metadata(s::AbstractStore, d, store_path, metadata_path)
     for k in (".zattrs", ".zarray", ".zgroup")
-        v = s[prefix, k]
+        v = s[store_path, k]
         if v !== nothing
-            d[_concatpath(prefix, k)] = JSON.parse(String(copy(v)); dicttype = Dict{String, Any})
+            d[_concatpath(metadata_path, k)] = JSON.parse(String(copy(v)); dicttype = Dict{String, Any})
         end
     end
     # An array folder holds only chunks, never another node
-    haskey(d, _concatpath(prefix, ".zarray")) && return d
-    foreach(subdirs(s, prefix)) do subname
-        consolidate_metadata(s, d, string(prefix, subname, "/"))
+    haskey(d, _concatpath(metadata_path, ".zarray")) && return d
+    foreach(subdirs(s, store_path)) do subpath
+        # Some backends return store-relative paths for children.
+        subname = last(split(subpath, '/'))
+        consolidate_metadata(s, d, _concatpath(store_path, subname), _concatpath(metadata_path, subname))
     end
     return d
 end
@@ -179,7 +181,7 @@ function _empty_consolidated_metadata()
     )
 end
 function consolidate_metadata(s::AbstractStore, p)
-    d = consolidate_metadata(s, Dict{String, Any}(), p)
+    d = consolidate_metadata(s, Dict{String, Any}(), p, "")
     buf = IOBuffer()
     JSON.print(buf, Dict("metadata" => d, "zarr_consolidated_format" => 1), 4)
     s[p, ".zmetadata"] = take!(buf)

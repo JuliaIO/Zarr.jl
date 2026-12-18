@@ -74,3 +74,29 @@ using Test
     @test !haskey(gopendel["a1"].attrs, "arratt")
 
 end
+
+@testset "Consolidate v2 metadata below the store root" begin
+    mktempdir() do directory
+        store = DirectoryStore(directory)
+        group = zgroup(store, "outer/nested.zarr", 2; attrs = Dict("answer" => 42))
+        sub = zgroup(group, "sub")
+        array = zcreate(Int32, sub, "a", 4; chunks = (2,))
+        values = Int32[1, 2, 3, 4]
+        array[:] = values
+
+        @testset "Path $(repr(path))" for path in ("outer/nested.zarr", "outer/nested.zarr/")
+            ZarrCore.consolidate_metadata(store, path)
+            metadata = ZarrCore.JSON.parse(String(store[path, ".zmetadata"]))["metadata"]
+            @test Set(keys(metadata)) == Set(
+                [
+                    ".zgroup", ".zattrs", "sub/.zgroup", "sub/.zattrs",
+                    "sub/a/.zarray", "sub/a/.zattrs",
+                ]
+            )
+
+            reopened = zopen(store; path, consolidated = true)
+            @test reopened.attrs["answer"] == 42
+            @test reopened["sub"]["a"][:] == values
+        end
+    end
+end
