@@ -265,6 +265,16 @@ include("v3_python.jl")
                 @test zopen(joinpath(dir, "alias"))[:, :] == snapshot
                 GC.gc()
             end
+
+            # `DictStore` keeps a `Vector{UInt8}` per chunk, so a
+            # multidimensional chunk must reach it as a flat byte view.
+            z = zcreate(Int64, 10, 20; chunks = (5, 5), compressor = Zarr.NoCompressor())
+            z .= reshape(1:200, 10, 20)
+            @test z[:, :] == reshape(1:200, 10, 20)
+            ain = collect(reshape(1:25, 5, 5))
+            z[1:5, 1:5] = ain
+            fill!(ain, 0)
+            @test z[1:5, 1:5] == reshape(1:25, 5, 5)
         end
     end
 

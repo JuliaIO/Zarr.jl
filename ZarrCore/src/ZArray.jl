@@ -226,9 +226,10 @@ end
 # Zero-copy write for V2 with no compressor and no filters: the on-disk
 # bytes are exactly `ain`'s in-memory representation (Zarr V2 default
 # little-endian matches Julia on little-endian hosts — i.e. all currently
-# supported platforms), so pass a `reinterpret(UInt8, ain)` view straight
-# to the store and skip the chunk-sized `Vector{UInt8}` allocation +
-# memcpy that the generic pipeline performs.
+# supported platforms), so pass a flat `reinterpret(UInt8, vec(ain))` view
+# straight to the store and skip the chunk-sized `Vector{UInt8}` allocation +
+# memcpy that the generic pipeline performs. The view must be a vector:
+# stores like `DictStore` convert it to the `Vector{UInt8}` they keep.
 #
 # Safe to hand out a view (not an owned copy) because the singlechunk
 # fastpath guarantees `ain` is the caller's input array, not the shared
@@ -245,7 +246,7 @@ function write_singlechunk_fastpath!(
         return nothing
     end
     store_writechunk(
-        z.storage, _reinterpret(UInt8, ain),
+        z.storage, reinterpret(UInt8, vec(ain)),
         z.path, bI, z.metadata.chunk_key_encoding
     )
     return nothing
