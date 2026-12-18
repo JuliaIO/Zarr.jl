@@ -4,6 +4,7 @@ This changelog covers every package in this repository. Version headings follow 
 
 ## Unreleased
 
+- Writing a full chunk of an uncompressed Zarr v2 array with two or more dimensions to a `DictStore`, the default for `zcreate` in `ZarrCore` alone, no longer throws a `MethodError`. [#PR](https://github.com/JuliaIO/Zarr.jl/pull/PR), fixes [#374](https://github.com/JuliaIO/Zarr.jl/issues/374)
 - The code is now formatted with [Runic](https://github.com/fredrikekre/Runic.jl), and a `Formatting` CI job checks every pull request. Run `julia tools/formatter/format.jl` to format your changes. This changes formatting only, not behaviour. [#384](https://github.com/JuliaIO/Zarr.jl/pull/384)
 - Opening a Zarr v3 group with `consolidated=true` now reads the attributes of the group, its subgroups and its arrays. Previously they were all empty. `zopen` of the store that `consolidate_metadata` returns no longer throws a `KeyError`. [#382](https://github.com/JuliaIO/Zarr.jl/pull/382)
 - Add `zaddattributes!` and `zdeleteattribute!` functions to allow persistent changes to the metadata. [#376](https://github.com/JuliaIO/Zarr.jl/pull/376)
