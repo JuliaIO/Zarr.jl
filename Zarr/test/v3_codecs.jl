@@ -143,6 +143,18 @@ using JSON
         @test decoded == data
     end
 
+    @testset "BloscV3Codec encodes with the configured typesize" begin
+        # 4001 bytes, so the last element is incomplete for typesizes 2 and 4.
+        data = vcat(reinterpret(UInt8, Float32.(1:1000)), 0x01)
+        for shuffle in (0, 1, 2), typesize in (1, 2, 4)
+            codec = Zarr.BloscV3Codec("lz4", 5, shuffle, 0, typesize)
+            encoded = Zarr.Codecs.V3Codecs.codec_encode(codec, data)
+            # The fourth byte of the Blosc header holds the typesize.
+            @test encoded[4] == typesize
+            @test Zarr.Codecs.V3Codecs.codec_decode(codec, encoded) == data
+        end
+    end
+
     @testset "BloscV3Codec shuffle parameter" begin
         data = reinterpret(UInt8, Int32[1, 2, 3, 4]) |> collect
 
@@ -774,6 +786,8 @@ using JSON
         )
         z[:] = Int64.(1:10)
         @test z[:] == Int64.(1:10)
+        # The chunk's Blosc header records the element size as the typesize.
+        @test z.storage["c/0"][4] == sizeof(Int64)
     end
 
     @testset "V3 ZArray no compressor" begin

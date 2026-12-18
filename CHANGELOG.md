@@ -4,6 +4,7 @@ This changelog covers every package in this repository. Version headings follow 
 
 ## Unreleased
 
+- The Zarr v3 `blosc` codec now compresses with its configured `typesize`. It used to pass a typesize of 1 to Blosc, so shuffling worked on single bytes and multi-byte data compressed much worse than expected. Chunks written before the fix still read correctly. [#387](https://github.com/JuliaIO/Zarr.jl/pull/387), fixes [#380](https://github.com/JuliaIO/Zarr.jl/issues/380)
 - The code is now formatted with [Runic](https://github.com/fredrikekre/Runic.jl), and a `Formatting` CI job checks every pull request. Run `julia tools/formatter/format.jl` to format your changes. This changes formatting only, not behaviour. [#384](https://github.com/JuliaIO/Zarr.jl/pull/384)
 - Opening a Zarr v3 group with `consolidated=true` now reads the attributes of the group, its subgroups and its arrays. Previously they were all empty. `zopen` of the store that `consolidate_metadata` returns no longer throws a `KeyError`. [#382](https://github.com/JuliaIO/Zarr.jl/pull/382)
 - Add `zaddattributes!` and `zdeleteattribute!` functions to allow persistent changes to the metadata. [#376](https://github.com/JuliaIO/Zarr.jl/pull/376)
