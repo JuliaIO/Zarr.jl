@@ -49,8 +49,7 @@ function ZarrCore.zuncompress!(data::DenseArray, compressed, ::BloscCompressor)
 end
 
 
-function ZarrCore.zcompress(a, c::BloscCompressor)
-    itemsize = sizeof(eltype(a))
+function ZarrCore.zcompress(a, c::BloscCompressor; itemsize = sizeof(eltype(a)))
     shuffle = c.shuffle
     # Match numcodecs AUTOSHUFFLE behavior.
     if shuffle == -1
@@ -63,7 +62,7 @@ function ZarrCore.zcompress(a, c::BloscCompressor)
         throw(ArgumentError("invalid shuffle argument; expected -1, 0, 1 or 2, found $shuffle"))
     end
     Blosc.set_compressor(c.cname)
-    return Blosc.compress(a; level = c.clevel, shuffle = shuffle)
+    return Blosc.compress(a; level = c.clevel, shuffle = shuffle, itemsize = itemsize)
 end
 
 JSON.lower(c::BloscCompressor) = Dict(
@@ -112,7 +111,8 @@ end
 
 function V3Codecs.codec_encode(c::BloscV3Codec, data::Vector{UInt8})
     comp = BloscCompressor(blocksize = c.blocksize, clevel = c.clevel, cname = c.cname, shuffle = c.shuffle)
-    return ZarrCore.zcompress(data, comp)
+    # `data` holds raw bytes, so pass the element size on for the shuffle filters.
+    return ZarrCore.zcompress(data, comp; itemsize = c.typesize)
 end
 
 function V3Codecs.codec_decode(c::BloscV3Codec, encoded::Vector{UInt8})
